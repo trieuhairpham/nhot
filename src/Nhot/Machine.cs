@@ -104,7 +104,7 @@ sealed class Machine(Engine engine, HttpClient http)
         mic = Try(() => { using var d = devices.GetDefaultAudioEndpoint(DataFlow.Capture, Role.Communications); return !d.AudioEndpointVolume.Mute; }, true),
         radio = Radios.Now, specs = Computer.Parts, net = Net(), meeting = NextMeeting(),
         brightness, clips = clips.Select(c => new { text = c.Text, image = c.Image }), monitors = screens,
-        startup = StartsWithWindows, notifications = toasts.Access, cpu = (int)Math.Round(cpu), ram = Ram(), battery = Battery(),
+        startup = StartsWithWindows, notifications = toasts.Access, cpu = (int)Math.Round(cpu), ram = Ram(), disk = Disk(), battery = Battery(),
         taskbar = Try<object?>(() => TaskbarSettings.Now, null), version = Release.Name(new(App.Version)), update = Update,
         buds = buds.Now is { } b ? new { name = b.Name, left = b.Left, right = b.Right, @case = b.Case, single = b.Single } : null,
     };
@@ -124,6 +124,13 @@ sealed class Machine(Engine engine, HttpClient http)
             return new { name = n.NetworkInterfaceType == NetworkInterfaceType.Wireless80211 ? "Wi-Fi" : "Ethernet", down = known ? i / t : -1, up = known ? o / t : -1 };
         }
         catch (Exception e) when (e is NetworkInformationException or PlatformNotSupportedException) { return null; }
+    }
+
+    /// <summary>How full the drive with Windows on it is, in percent. -1 when it does not say.</summary>
+    static int Disk()
+    {
+        try { var d = new System.IO.DriveInfo(System.IO.Path.GetPathRoot(Environment.SystemDirectory)!); return d.TotalSize > 0 ? (int)Math.Round(100.0 * (d.TotalSize - d.TotalFreeSpace) / d.TotalSize) : -1; }
+        catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException or ArgumentException) { return -1; }
     }
 
     string NextMeeting()
