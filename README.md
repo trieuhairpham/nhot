@@ -18,7 +18,7 @@ Threads [@phamtrieuhai_](https://www.threads.com/@phamtrieuhai_).
 - **UX UI:** [@phamtrieuhai_](https://www.threads.com/@phamtrieuhai_)
 - **Nhạc:** YouTube Music. **Lời:** [LRCLIB](https://lrclib.net). **Thời tiết:** [Open-Meteo](https://open-meteo.com) (CC BY 4.0).
 
-nhot là dự án cá nhân, không thuộc về hay được bảo trợ bởi YouTube, Google, Anthropic hay MuBar.
+nhot chỉ là một con app cá nhân thôi ạ <3
 
 ## Dành cho người sửa code
 
