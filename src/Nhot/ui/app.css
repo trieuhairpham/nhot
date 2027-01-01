@@ -260,3 +260,4 @@ body.pop{overflow:hidden auto;background:#202022}body.pop::-webkit-scrollbar{wid
 #pop .rd{width:28px;height:28px}#pop .rd svg.i{width:15px;height:15px}#pop .t3 .rd{width:34px;height:34px}#pop .t3 .rd svg.i{width:17px;height:17px}#pop .t3 button{gap:4px}
 #pop .li{min-height:32px;gap:10px}#pop .li+.li{margin-top:0}#pop .li>svg.i{margin:0 6px}#pop .li .ap{margin:0 3px}#pop .li b{line-height:1.2}#pop .li .g small{line-height:1.25}#pop .li img{height:36px}#pop .li .ap img{height:22px}
 #pop .fat{height:28px;margin-bottom:6px}#pop .sec{min-height:20px}#pop .sec.in{margin-bottom:2px}
+#pop .sec.in span svg.i{transition:rotate .5s var(--spring)}#pop .sec.dn span svg.i{rotate:180deg}#pop .sec.dn~.li{animation:in .35s var(--smooth) backwards}

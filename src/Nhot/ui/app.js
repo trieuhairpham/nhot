@@ -330,8 +330,8 @@ const COFFEE = { image: 'coffee.png', bank: 'Techcombank', name: 'PHAM TRIEU HAI
 /** The pets are drawn and can hop on the bar, but are not offered yet. */
 const PETS = false;
 /** The two columns the menu opens to its right. On their own they are pages. */
-/** With many speakers only two are shown, the one in use always among them. */
-const outs = all => { if (U.outs || all.length <= 3) return all; const on = all.find(o => o.on); return all.filter(o => o === on || o === all.find(x => x !== on)); };
+/** Where the sound goes: the one in use, and with the arrow all of them. */
+const outs = all => `<button class="sec in ${U.outs ? 'dn' : ''}" data-a="outs" aria-expanded="${!!U.outs}">Phát ra<span>${i('down')}</span></button>` + ((U.outs ? all : all.filter((o, k) => all.some(x => x.on) ? o.on : !k)).map(out).join('') || '<small>Không thấy loa nào</small>') + (U.outs ? `<button class="li" data-a="bluetooth">${i('plus')}<span class="g">Ghép tai nghe, loa mới</span></button>` : '');
 const COL = {
   setup() {
     const s = E.settings, r = (k, ic, l, sub, on = s[k], a = 'flip:' + k) => `<div class="li">${i(ic)}<span class="g">${l}${sub ? `<small>${sub}</small>` : ''}</span>${sw(a, on, l)}</div>`;
@@ -366,7 +366,7 @@ const TOOL = {
       sec('Tiện ích', 'tools') + `<div class="t2">${tile('flip:quiet', 'bellOff', 'Im lặng', s.quiet)}${tile('tool:focus', 'flag', 'Tập trung', E.focus, E.focus ? 'Còn ' + clock(E.focus.left) : '')}</div>` +
       sec('Thiết lập Nhot', 'setup') + `<div class="box t3">${dot('barLyrics', 'music', 'Lời nhạc')}${dot('notifications', 'bell', 'Thông báo')}${dot('noticeBuds', 'headphones', 'Tai nghe')}</div>` +
       (y ? `<div class="box">${fat('v0', 'volume', y.master, 'Âm lượng chung', 'data-vol=""')}${y.brightness >= 0 ? fat('bri', 'sun', y.brightness, 'Độ sáng màn hình') : ''}${y.volumes.slice(0, 2).map((v, k) => app(v, k + 1)).join('')}${y.volumes.length > 2 ? `<button class="li" data-a="tool:mix">${i('ellipsis')}<span class="g">Còn ${y.volumes.length - 2} app nữa</span></button>` : ''}</div>
-      <div class="box"><small>Phát ra</small>${outs(y.outputs).map(out).join('') || '<small>Không thấy loa nào</small>'}${y.outputs.length > 3 ? `<button class="li" data-a="outs" aria-expanded="${!!U.outs}">${i('ellipsis')}<span class="g">${U.outs ? 'Thu gọn' : `Còn ${y.outputs.length - 2} loa nữa`}</span></button>` : ''}<button class="li" data-a="bluetooth">${i('plus')}<span class="g">Ghép tai nghe, loa mới</span></button></div>` : wait) +
+      <div class="box ou">${outs(y.outputs)}</div>` : wait) +
       (s.clipboard ? `<div class="box"><button class="sec in" data-a="tool:clips">Bộ nhớ tạm<span>${i('right')}</span></button>${c ? `<button class="li" data-a="copy:0" title="Chép lại">${c.image ? `<img src="${esc(c.image)}" alt=""><span class="g"><b>Ảnh</b><small>${esc(c.text)}</small></span>` : `${i('clipboard')}<span class="g el">${esc(c.text)}</span>`}</button>` : '<small>Chưa chép gì</small>'}</div>` : '') +
       `<div class="box"><button class="li" data-a="settings">${i('settings')}<span class="g">Cài đặt</span>${i('right')}</button><button class="li" data-a="tool:place">${i('panel')}<span class="g">Dọn taskbar, dời lyrics</span>${i('right')}</button><div class="li">${i('power')}<span class="g">Khởi động cùng Windows</span>${sw('startup', y?.startup, 'Khởi động cùng Windows')}</div><button class="li" data-a="update">${i('download')}<span class="g">${y?.update === 'found' ? 'Có bản mới, bấm để cài' : y?.update === 'busy' ? 'Đang kiểm tra...' : 'Kiểm tra cập nhật'}${y?.version ? ' · bản ' + esc(y.version) : ''}</span></button>${COFFEE.image || COFFEE.link ? `<button class="li" data-a="tool:coffee">${i('milk')}<span class="g">Ủng hộ em Nhót hộp sữa nhé</span>${i('right')}</button>` : ''}<button class="li red" data-a="quit">${i('logout')}<span class="g">Thoát</span></button></div>`;
   },
