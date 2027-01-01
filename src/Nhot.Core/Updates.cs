@@ -15,10 +15,10 @@ public class Updates(HttpClient http, string repo, Version mine)
     public bool Possible => repo.Length > 0;
     string Folder => $"https://github.com/{repo}/releases/latest/download/";
 
-    /// <summary>The newest version, if it is newer than this one. ban-moi.json next to the installer names it: {"version":"0.2.0","sha256":"..."}.</summary>
+    /// <summary>The newest version, if it is newer than this one. update.json next to the installer names it: {"version":"0.2.0","sha256":"..."}.</summary>
     public async Task<Release?> Check(CancellationToken stop = default)
     {
-        using var r = await http.GetAsync(Folder + "ban-moi.json", stop);
+        using var r = await http.GetAsync(Folder + "update.json", stop);
         if (r.StatusCode == System.Net.HttpStatusCode.NotFound) return null; // nothing there yet
         r.EnsureSuccessStatusCode();
         using var d = JsonDocument.Parse(await r.Content.ReadAsStringAsync(stop));

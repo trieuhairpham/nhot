@@ -11,7 +11,7 @@ public class UpdateTests
     }
     static readonly byte[] Setup = [1, 2, 3];
     static string Sum => Convert.ToHexString(SHA256.HashData(Setup)).ToLowerInvariant();
-    static Updates New(string version, string sum) => new(new(new Web(u => u == "https://github.com/a/nhot/releases/latest/download/ban-moi.json"
+    static Updates New(string version, string sum) => new(new(new Web(u => u == "https://github.com/a/nhot/releases/latest/download/update.json"
         ? (HttpStatusCode.OK, System.Text.Encoding.UTF8.GetBytes($$"""{"version":"{{version}}","sha256":"{{sum}}"}"""))
         : u == "https://github.com/a/nhot/releases/latest/download/NhotSetup.exe" ? (HttpStatusCode.OK, Setup) : (HttpStatusCode.NotFound, []))), "a/nhot", new(1, 2, 0));
 

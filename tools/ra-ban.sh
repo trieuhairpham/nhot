@@ -13,6 +13,6 @@ python3 - "$ver" <<'PY'
 import hashlib, json, sys, zipfile
 exe = open('tai-ve/NhotSetup.exe', 'rb').read()
 with zipfile.ZipFile('tai-ve/NhotSetup.zip', 'w', zipfile.ZIP_DEFLATED) as z: z.writestr('NhotSetup.exe', exe)
-json.dump({'version': sys.argv[1], 'sha256': hashlib.sha256(exe).hexdigest()}, open('tai-ve/ban-moi.json', 'w'))
+json.dump({'version': sys.argv[1], 'sha256': hashlib.sha256(exe).hexdigest()}, open('tai-ve/update.json', 'w'))
 PY
 echo "Xong bản $ver. Đăng ba file trong tai-ve lên mục Releases."

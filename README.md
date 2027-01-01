@@ -28,7 +28,7 @@ Cần .NET 10 SDK.
 
 Vừa sửa vừa xem (trên Windows): mở thư mục này bằng VS Code rồi bấm `Ctrl + Shift + B`, hoặc mở `xem-thu.cmd`. Sửa file trong `src/Nhot/ui` thì giao diện đổi ngay khi lưu; sửa file `.cs` thì app tự mở lại. Bấm F12 trong cửa sổ nhạc hoặc bảng để xem từng phần.
 
-Ra bản mới: đổi số phiên bản trong `Directory.Build.props`, rồi chạy lệnh dưới (cần thêm NSIS). Đăng cả ba file trong `tai-ve` lên một Release mới: app đọc `ban-moi.json` ở Release mới nhất để biết có bản mới, và kiểm tra mã SHA-256 trước khi cài.
+Ra bản mới: đổi số phiên bản trong `Directory.Build.props`, rồi chạy lệnh dưới (cần thêm NSIS). Đăng cả ba file trong `tai-ve` lên một Release mới: app đọc `update.json` ở Release mới nhất để biết có bản mới, và kiểm tra mã SHA-256 trước khi cài.
 
 ```bash
 tools/ra-ban.sh
