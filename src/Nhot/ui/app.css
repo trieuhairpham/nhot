@@ -298,3 +298,5 @@ body.glass #pop .pan{--pbg:#16161a59}
 #pop .box .chips button,#pop .chips button,#pop .seg button{background:var(--gl2)}#pop .chips button.on,#pop .box .chips .on,#pop .seg .on{background:#fff;color:#1c1c1e}
 #pop .clip{background:var(--gl);border-radius:16px}#pop .fld{background:#ffffff1f;border-radius:14px}#pop .wh button:hover{background:var(--gh)}
 #pop .tl button{background:var(--gl)}#pop .box h3>svg.i{color:#fff}
+/* the logo leads home; what can be pressed is larger than what is drawn */
+#hd .hm{flex:none;padding:8px;margin:-8px;border-radius:14px;transition:scale .5s var(--spring)}#hd .hm:hover{scale:1.08}#hd .hm:active{scale:.9}
