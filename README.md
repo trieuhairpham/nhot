@@ -2,7 +2,7 @@
 
 Thanh nhạc trên taskbar Windows 11: bài đang phát, lời chạy theo nhạc, thông báo, cửa sổ nghe nhạc từ YouTube Music.
 
-Bản 0.4. Cần Windows 11 và .NET 10 Desktop Runtime. Khi có bản mới, nhot báo trên taskbar và chỉ cài khi bạn bấm **Cài**.
+Bản 0.4.1. Cần Windows 11 và .NET 10 Desktop Runtime. Khi có bản mới, nhot báo trên taskbar và chỉ cài khi bạn bấm **Cài**.
 
 Threads [@phamtrieuhai_](https://www.threads.com/@phamtrieuhai_).
 Ý tưởng gốc là của Mubar <3
@@ -18,15 +18,15 @@ nhot là dự án cá nhân, không thuộc về hay được bảo trợ bởi 
 
 ## Dành cho người sửa code
 
-- `src/Nhot.Core` – phần lõi (tìm bài, hàng chờ, lời, thư viện, kiểm tra bản mới), không phụ thuộc Windows
-- `src/Nhot` – app Windows (WPF + WebView2); giao diện nằm trong `src/Nhot/ui`
-- `tests/Nhot.Tests` – bài kiểm tra
+- `src/nhot.core` – phần lõi (tìm bài, hàng chờ, lời, thư viện, kiểm tra bản mới), không phụ thuộc Windows
+- `src/nhot` – app Windows (WPF + WebView2); giao diện nằm trong `src/nhot/ui`
+- `tests/nhot.tests` – bài kiểm tra
 - `tools/DevHost` – chạy giao diện trên trình duyệt để sửa cho nhanh
-- `installer/Nhot.nsi` – bộ cài (NSIS)
+- `installer/nhot.nsi` – bộ cài (NSIS)
 
 Cần .NET 10 SDK.
 
-Vừa sửa vừa xem (trên Windows): mở thư mục này bằng VS Code rồi bấm `Ctrl + Shift + B`, hoặc mở `xem-thu.cmd`. Sửa file trong `src/Nhot/ui` thì giao diện đổi ngay khi lưu; sửa file `.cs` thì app tự mở lại. Bấm F12 trong cửa sổ nhạc hoặc bảng để xem từng phần.
+Vừa sửa vừa xem (trên Windows): mở thư mục này bằng VS Code rồi bấm `Ctrl + Shift + B`, hoặc mở `xem-thu.cmd`. Sửa file trong `src/nhot/ui` thì giao diện đổi ngay khi lưu; sửa file `.cs` thì app tự mở lại. Bấm F12 trong cửa sổ nhạc hoặc bảng để xem từng phần.
 
 Ra bản mới: đổi số phiên bản trong `Directory.Build.props`, rồi chạy lệnh dưới (cần thêm NSIS). Đăng cả ba file trong `tai-ve` lên một Release mới: app đọc `update.json` ở Release mới nhất để biết có bản mới, và kiểm tra mã SHA-256 trước khi cài.
 
@@ -36,4 +36,4 @@ tools/ra-ban.sh
 
 ## Riêng tư
 
-Lịch sử nghe, playlist và cài đặt chỉ nằm trong `%LOCALAPPDATA%\Nhot` trên máy bạn. nhot không có máy chủ riêng và không thu thập dữ liệu. App gửi tên bài tới YouTube Music và LRCLIB để tìm nhạc và lời; nếu bạn nhập thành phố thì gửi vị trí thành phố đó tới Open-Meteo. Khi bạn dán link playlist hoặc link lịch, app tải dữ liệu từ đúng link đó. App hỏi GitHub xem có bản mới mỗi 8 giờ.
+Lịch sử nghe, playlist và cài đặt chỉ nằm trong `%LOCALAPPDATA%\nhot` trên máy bạn. nhot không có máy chủ riêng và không thu thập dữ liệu. App gửi tên bài tới YouTube Music và LRCLIB để tìm nhạc và lời; nếu bạn nhập thành phố thì gửi vị trí thành phố đó tới Open-Meteo. Khi bạn dán link playlist hoặc link lịch, app tải dữ liệu từ đúng link đó. App hỏi GitHub xem có bản mới mỗi 8 giờ.

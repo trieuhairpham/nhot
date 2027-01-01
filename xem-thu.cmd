@@ -10,11 +10,11 @@ if errorlevel 1 (
   exit /b 1
 )
 echo Đang tắt nhot đã cài, rồi chạy nhot từ code...
-taskkill /im Nhot.exe /f >nul 2>&1
+taskkill /im nhot.exe /f >nul 2>&1
 echo.
-echo  Sửa file trong src\Nhot\ui rồi lưu: giao diện đổi ngay.
+echo  Sửa file trong src\nhot\ui rồi lưu: giao diện đổi ngay.
 echo  Sửa file .cs rồi lưu: app tự tắt và mở lại.
 echo  Đóng cửa sổ này để dừng.
 echo.
-dotnet watch --project src\Nhot --no-hot-reload run
+dotnet watch --project src\nhot --no-hot-reload run
 pause

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>nhot</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app" hidden>
+  <div id="bg" aria-hidden="true"></div>
+  <header id="hd"></header>
+  <button id="mb" data-a="menu"></button>
+  <nav id="sd" aria-label="Điều hướng" hidden></nav>
+  <main id="mn">
+    <div id="sr" hidden>
+      <label><span id="qi"></span><input id="q" aria-label="Tìm kiếm" placeholder="Tên bài, nghệ sĩ, album hay một câu hát" autocomplete="off" spellcheck="false"></label>
+      <div class="chips" id="qk"></div>
+    </div>
+    <div id="ct"></div>
+  </main>
+  <section id="sp" hidden></section>
+  <section id="full" hidden></section>
+</div>
+<div id="pop" hidden>
+  <div id="tool"></div>
+  <div id="cd"></div>
+</div>
+<div id="ctx" hidden></div><div id="md" hidden></div><div id="toast" role="status"></div>
+<script src="icons.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

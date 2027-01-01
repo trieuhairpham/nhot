@@ -4,7 +4,7 @@
     {
       "label": "tắt nhot đang chạy",
       "type": "shell",
-      "command": "taskkill /im Nhot.exe /f; exit 0",
+      "command": "taskkill /im nhot.exe /f; exit 0",
       "options": { "shell": { "executable": "powershell.exe", "args": ["-NoProfile", "-Command"] } },
       "presentation": { "reveal": "silent" },
       "problemMatcher": []
@@ -13,7 +13,7 @@
       "label": "đóng thử",
       "type": "process",
       "command": "dotnet",
-      "args": ["build", "${workspaceFolder}/src/Nhot", "-c", "Debug"],
+      "args": ["build", "${workspaceFolder}/src/nhot", "-c", "Debug"],
       "dependsOn": "tắt nhot đang chạy",
       "problemMatcher": "$msCompile"
     },
@@ -21,7 +21,7 @@
       "label": "xem thử (lưu là thấy)",
       "type": "process",
       "command": "dotnet",
-      "args": ["watch", "--project", "${workspaceFolder}/src/Nhot", "--no-hot-reload", "run"],
+      "args": ["watch", "--project", "${workspaceFolder}/src/nhot", "--no-hot-reload", "run"],
       "dependsOn": "tắt nhot đang chạy",
       "group": { "kind": "build", "isDefault": true },
       "isBackground": true,
