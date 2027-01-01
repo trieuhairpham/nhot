@@ -74,6 +74,8 @@ sealed class Bar : Window
         foreach (UIElement e in new UIElement[] { cover, falling, note, top, under, track, waves }) inner.Children.Add(e);
         shell.Children.Add(past); shell.Children.Add(back);
         foreach (UIElement e in new UIElement[] { shell, inner, disc, mark }) song.Children.Add(e);
+        // The rim of glass: light falls on it from above.
+        song.Children.Add(new Border { CornerRadius = new(Song / 2), BorderThickness = new(1), IsHitTestVisible = false, BorderBrush = Frozen(new LinearGradientBrush(Color.FromArgb(0x50, 255, 255, 255), Color.FromArgb(0x1A, 255, 255, 255), 90)) });
         System.Windows.Automation.AutomationProperties.SetName(song, "nhot");
         top.RenderTransform = sink;
         pet.RenderTransform = new TransformGroup { Children = { squash, hop } }; RenderOptions.SetBitmapScalingMode(pet, BitmapScalingMode.HighQuality);
@@ -378,8 +380,8 @@ sealed class Bar : Window
         var pill = new Border
         {
             HorizontalAlignment = HorizontalAlignment.Left,
-            Height = 38, MinWidth = 196, CornerRadius = new(19), BorderThickness = new(1), BorderBrush = Frozen(Color.FromArgb(0x28, 255, 255, 255)), Child = inside, Cursor = Cursors.Hand,
-            Background = Frozen(new LinearGradientBrush([new(Blend(tint, 0.55), 0), new(Color.FromRgb(0x1F, 0x21, 0x24), 0.6)], 0)), VerticalAlignment = VerticalAlignment.Center, Margin = new(Gap, 0, 6, 0),
+            Height = 38, MinWidth = 196, CornerRadius = new(19), BorderThickness = new(1), BorderBrush = Frozen(new LinearGradientBrush(Color.FromArgb(0x50, 255, 255, 255), Color.FromArgb(0x1A, 255, 255, 255), 90)), Child = inside, Cursor = Cursors.Hand,
+            Background = Frozen(new LinearGradientBrush([new(Glass(Blend(tint, 0.42)), 0), new(Glass(Color.FromRgb(0x3A, 0x3A, 0x3E)), 0.6)], 0)), VerticalAlignment = VerticalAlignment.Center, Margin = new(Gap, 0, 6, 0),
         };
         pill.MouseLeftButtonUp += (_, _) => { engine.Dismiss(); if (n.Button.Length == 0 || n.Message) n.Do?.Invoke(); };
         var close = new Grid { Width = 17, Height = 17, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Cursor = Cursors.Hand, Opacity = 0 };
@@ -400,12 +402,15 @@ sealed class Bar : Window
         Wake();
     }
 
+    /// <summary>The taskbar shows through a little.</summary>
+    static Color Glass(Color c) => Color.FromArgb(0xC8, c.R, c.G, c.B);
+
     static Color Blend(Color c, double of) { var d = Color.FromRgb(0x1F, 0x21, 0x24); byte M(byte a, byte b) => (byte)(a * of + b * (1 - of)); return Color.FromRgb(M(c.R, d.R), M(c.G, d.G), M(c.B, d.B)); }
 
     FrameworkElement Badge(Notice n, Color tint, double size)
     {
         var g = new Grid { Width = size, Height = size, VerticalAlignment = VerticalAlignment.Center };
-        Shape disc = n.Message ? new Ellipse { Fill = Frozen(tint) } : new Rectangle { Fill = Frozen(tint), RadiusX = 8, RadiusY = 8 };
+        Shape disc = new Ellipse { Fill = Frozen(tint) };
         g.Children.Add(disc);
         if (n.Message && n.Picture.Length == 0) { var w = Words(size * 0.46, FontWeights.Bold, n.Title.Length > 0 ? n.Title[..1].ToUpperInvariant() : "?"); w.HorizontalAlignment = HorizontalAlignment.Center; g.Children.Add(w); }
         else if (n.Picture.Length == 0) g.Children.Add(Glyph(n.Icon, size * 0.54, 2));

@@ -164,7 +164,8 @@ public partial class App : Application
         pop.Hide();
         var view = new Microsoft.Web.WebView2.Wpf.WebView2();
         var before = engine.SignedIn == true; bool? now = null;
-        var w = signing = new Window { Title = "Đăng nhập YouTube Music", Width = 980, Height = 720, Content = view, WindowStartupLocation = WindowStartupLocation.CenterScreen };
+        var w = signing = new Window { Title = "Đăng nhập YouTube Music", Width = 480, Height = 700, MinWidth = 400, MinHeight = 480, Content = view, WindowStartupLocation = WindowStartupLocation.CenterScreen, ShowInTaskbar = true };
+        view.DefaultBackgroundColor = System.Drawing.Color.FromArgb(0x20, 0x20, 0x22); w.SourceInitialized += (_, _) => Win32.Dark(new System.Windows.Interop.WindowInteropHelper(w).Handle);
         w.Closed += (_, _) => { signing = null; view.Dispose(); if (now is { } yes) engine.Account(yes); };
         w.Show(); w.Activate();
         try

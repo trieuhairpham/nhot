@@ -43,6 +43,8 @@ static class Win32
         SetWindowLongPtr(h, exStyle, GetWindowLongPtr(h, exStyle) | 0x80 | (noActivate ? 0x08000000 : 0));
     }
 
+    /// <summary>A title bar in the dark of the rest.</summary>
+    public static void Dark(nint h) { var v = 1; DwmSetWindowAttribute(h, 20, ref v, 4); }
     public static void Round(nint h) { var v = 2; DwmSetWindowAttribute(h, 33, ref v, 4); }
     [StructLayout(LayoutKind.Sequential)] struct Accent { public int State, Flags; public uint Color; public int Animation; }
     [StructLayout(LayoutKind.Sequential)] struct Composition { public int What; public nint Data; public int Size; }

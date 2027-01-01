@@ -560,7 +560,7 @@ host.start(m => {
 });
 $('qi').innerHTML = i('search');
 $(mode).hidden = false; document.body.classList.add(mode); if (/[?&]glass=1/.test(location.search)) document.body.classList.add('glass');
-if (mode === 'app' && window.chrome?.webview) for (const d of ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw']) { const x = document.createElement('div'); x.className = 'edge ' + d; x.onmousedown = e => { if (e.button === 0) host.send('resize', { edge: d }); }; $('app').append(x); }
+if (mode === 'app' && window.chrome?.webview) for (const d of ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw']) { const x = document.createElement('div'); x.className = 'edge to-' + d; x.onmousedown = e => { if (e.button === 0) host.send('resize', { edge: d }); }; $('app').append(x); }
 setInterval(() => { if (!document.hidden && mode === 'pop' && (U.tool) && !document.querySelector('input:active')) fresh(); }, 2000);
 
 // The little bar in the picture is dragged, and the real one follows.

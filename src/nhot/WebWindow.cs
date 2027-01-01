@@ -41,7 +41,7 @@ sealed class WebWindow : Window
         (Width, Height) = small ? (324, 300) : (1120, 740);
         if (!small) { MinWidth = 420; MinHeight = 480; WindowStartupLocation = WindowStartupLocation.CenterScreen; MaxHeight = SystemParameters.MaximizedPrimaryScreenHeight - 14; }
         view.DefaultBackgroundColor = System.Drawing.Color.FromArgb(0x20, 0x20, 0x22);
-        SourceInitialized += (_, _) => { Win32.Round(Handle); if (small) { Win32.ToolWindow(Handle, false); Frost(); } };
+        SourceInitialized += (_, _) => { Win32.Round(Handle); if (small) Win32.ToolWindow(Handle, false); Frost(); };
         Closing += (_, e) => { if (Application.Current != null && !Application.Current.Dispatcher.HasShutdownStarted) { e.Cancel = true; if (small) Hide(); else Away(Home?.Invoke()); } };
         IsVisibleChanged += (_, _) => { if (!IsVisible) { hiddenAt = DateTime.UtcNow; if (small) { held = aside = false; flight?.Drop(); } } };
         if (small) DpiChanged += (_, _) => Dispatcher.BeginInvoke(() => { if (IsVisible) Place(); }); // Windows resizes it when it crosses to a monitor with another scale

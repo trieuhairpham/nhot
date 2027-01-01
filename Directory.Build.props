@@ -3,7 +3,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
-    <Version>0.4.1</Version>
+    <Version>0.4.2</Version>
     <!-- "owner/name" on GitHub: where new versions are looked for. Empty: nowhere. -->
     <NhotRepo>trieuhairpham/nhot</NhotRepo>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
