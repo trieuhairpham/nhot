@@ -1,0 +1,814 @@
+{
+ "contents": [
+  {
+   "playlistPanelVideoRenderer": {
+    "title": {
+     "runs": [
+      {
+       "text": "CHÚNG TA CỦA TƯƠNG LAI"
+      }
+     ]
+    },
+    "longBylineText": {
+     "runs": [
+      {
+       "text": "Sơn Tùng M-TP",
+       "navigationEndpoint": {
+        "browseEndpoint": {
+         "browseId": "UC3muIvzjhubNpJ4Pn_0kCQw",
+         "browseEndpointContextSupportedConfigs": {
+          "browseEndpointContextMusicConfig": {
+           "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+          }
+         }
+        }
+       }
+      },
+      {
+       "text": " • "
+      },
+      {
+       "text": "92 Tr lượt xem"
+      },
+      {
+       "text": " • "
+      },
+      {
+       "text": "923 N lượt thích"
+      }
+     ]
+    },
+    "thumbnail": {
+     "thumbnails": [
+      {
+       "url": "https://i.ytimg.com/vi/zoEtcR5EW08/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nGUk6UQz52nX6OL6-8bBdQNzrzLg",
+       "width": 400,
+       "height": 225
+      },
+      {
+       "url": "https://i.ytimg.com/vi/zoEtcR5EW08/hq720.jpg?sqp=-oaymwEKCKAGEMIDIABIWg&rs=AMzJL3nC0A8y1C7ri6_MksMLTzzF_jTnYQ",
+       "width": 800,
+       "height": 450
+      },
+      {
+       "url": "https://i.ytimg.com/vi/zoEtcR5EW08/hq720.jpg?sqp=-oaymwEKCNUGEN8DIABIWg&rs=AMzJL3lxU5DqPH_zTYR29sjdyJKBlIjxWQ",
+       "width": 853,
+       "height": 479
+      }
+     ]
+    },
+    "lengthText": {
+     "runs": [
+      {
+       "text": "4:37"
+      }
+     ]
+    },
+    "selected": true,
+    "navigationEndpoint": {
+     "watchEndpoint": {
+      "videoId": "zoEtcR5EW08",
+      "playlistId": "RDAMVMzoEtcR5EW08",
+      "index": 0,
+      "params": "OAHyAQIIAQ%3D%3D",
+      "playerParams": "8AUBygYQNTZCNDRGNkQxMDU1N0NDNrAIAg%3D%3D",
+      "playlistSetVideoId": "56B44F6D10557CC6",
+      "watchEndpointMusicSupportedConfigs": {
+       "watchEndpointMusicConfig": {
+        "hasPersistentPlaylistPanel": true,
+        "musicVideoType": "MUSIC_VIDEO_TYPE_OMV"
+       }
+      }
+     }
+    },
+    "videoId": "zoEtcR5EW08",
+    "shortBylineText": {
+     "runs": [
+      {
+       "text": "Sơn Tùng M-TP"
+      }
+     ]
+    },
+    "playlistSetVideoId": "56B44F6D10557CC6",
+    "canReorder": true
+   }
+  },
+  {
+   "playlistPanelVideoRenderer": {
+    "title": {
+     "runs": [
+      {
+       "text": "Đừng làm trái tim anh đau"
+      }
+     ]
+    },
+    "longBylineText": {
+     "runs": [
+      {
+       "text": "Sơn Tùng M-TP",
+       "navigationEndpoint": {
+        "browseEndpoint": {
+         "browseId": "UC3muIvzjhubNpJ4Pn_0kCQw",
+         "browseEndpointContextSupportedConfigs": {
+          "browseEndpointContextMusicConfig": {
+           "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+          }
+         }
+        }
+       }
+      },
+      {
+       "text": " • "
+      },
+      {
+       "text": "191 Tr lượt xem"
+      },
+      {
+       "text": " • "
+      },
+      {
+       "text": "1,4 Tr lượt thích"
+      }
+     ]
+    },
+    "thumbnail": {
+     "thumbnails": [
+      {
+       "url": "https://i.ytimg.com/vi/abPmZCZZrFA/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kuWmEjEesrCO17KXm6hcufaT2FDA",
+       "width": 400,
+       "height": 225
+      },
+      {
+       "url": "https://i.ytimg.com/vi/abPmZCZZrFA/hq720.jpg?sqp=-oaymwEKCKAGEMIDIABIWg&rs=AMzJL3lVlTh9jKrjrQBvborQK5_0YeNQhg",
+       "width": 800,
+       "height": 450
+      },
+      {
+       "url": "https://i.ytimg.com/vi/abPmZCZZrFA/hq720.jpg?sqp=-oaymwEKCNUGEN8DIABIWg&rs=AMzJL3kKqkmkKE2FnAnBeYbPe7GdXtcFvA",
+       "width": 853,
+       "height": 479
+      }
+     ]
+    },
+    "lengthText": {
+     "runs": [
+      {
+       "text": "5:26"
+      }
+     ]
+    },
+    "selected": false,
+    "navigationEndpoint": {
+     "watchEndpoint": {
+      "videoId": "abPmZCZZrFA",
+      "playlistId": "RDAMVMzoEtcR5EW08",
+      "index": 1,
+      "params": "OAHyAQIIAQ%3D%3D",
+      "playerParams": "8AUBygYQMjg5RjRBNDZERjBBMzBEMrAIAg%3D%3D",
+      "playlistSetVideoId": "289F4A46DF0A30D2",
+      "watchEndpointMusicSupportedConfigs": {
+       "watchEndpointMusicConfig": {
+        "hasPersistentPlaylistPanel": true,
+        "musicVideoType": "MUSIC_VIDEO_TYPE_OMV"
+       }
+      }
+     }
+    },
+    "videoId": "abPmZCZZrFA",
+    "shortBylineText": {
+     "runs": [
+      {
+       "text": "Sơn Tùng M-TP"
+      }
+     ]
+    },
+    "playlistSetVideoId": "289F4A46DF0A30D2",
+    "canReorder": true
+   }
+  },
+  {
+   "playlistPanelVideoRenderer": {
+    "title": {
+     "runs": [
+      {
+       "text": "Rhymastic - Nến Và Hoa (Official Audio)"
+      }
+     ]
+    },
+    "longBylineText": {
+     "runs": [
+      {
+       "text": "Rhymastic",
+       "navigationEndpoint": {
+        "browseEndpoint": {
+         "browseId": "UCT1Gfuv8U23VlGl8xmDRUCg",
+         "browseEndpointContextSupportedConfigs": {
+          "browseEndpointContextMusicConfig": {
+           "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+          }
+         }
+        }
+       }
+      },
+      {
+       "text": " • "
+      },
+      {
+       "text": "96 Tr lượt xem"
+      },
+      {
+       "text": " • "
+      },
+      {
+       "text": "280 N lượt thích"
+      }
+     ]
+    },
+    "thumbnail": {
+     "thumbnails": [
+      {
+       "url": "https://i.ytimg.com/vi/D164TFHeOcI/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nE3UToNpDJUcZhJw76WjqQFJBBuQ",
+       "width": 400,
+       "height": 225
+      },
+      {
+       "url": "https://i.ytimg.com/vi/D164TFHeOcI/hq720.jpg?sqp=-oaymwEKCKAGEMIDIABIWg&rs=AMzJL3ns1CUQoBjjl-ILt6j9BLQ0ApQRYQ",
+       "width": 800,
+       "height": 450
+      },
+      {
+       "url": "https://i.ytimg.com/vi/D164TFHeOcI/hq720.jpg?sqp=-oaymwEKCNUGEN8DIABIWg&rs=AMzJL3me1uLhV9UkJF0086Ecys7BMHhX3Q",
+       "width": 853,
+       "height": 479
+      }
+     ]
+    },
+    "lengthText": {
+     "runs": [
+      {
+       "text": "2:47"
+      }
+     ]
+    },
+    "selected": false,
+    "navigationEndpoint": {
+     "watchEndpoint": {
+      "videoId": "D164TFHeOcI",
+      "playlistId": "RDAMVMzoEtcR5EW08",
+      "index": 2,
+      "params": "OAHyAQIIAQ%3D%3D",
+      "playerParams": "8AUBygYQMDE3MjA4RkFBODUyMzNGObAIAg%3D%3D",
+      "playlistSetVideoId": "017208FAA85233F9",
+      "watchEndpointMusicSupportedConfigs": {
+       "watchEndpointMusicConfig": {
+        "hasPersistentPlaylistPanel": true,
+        "musicVideoType": "MUSIC_VIDEO_TYPE_OMV"
+       }
+      }
+     }
+    },
+    "videoId": "D164TFHeOcI",
+    "shortBylineText": {
+     "runs": [
+      {
+       "text": "Rhymastic"
+      }
+     ]
+    },
+    "playlistSetVideoId": "017208FAA85233F9",
+    "canReorder": true
+   }
+  },
+  {
+   "playlistPanelVideoRenderer": {
+    "title": {
+     "runs": [
+      {
+       "text": "BẠN ĐỜI (cùng với GDucky)"
+      }
+     ]
+    },
+    "longBylineText": {
+     "runs": [
+      {
+       "text": "Karik",
+       "navigationEndpoint": {
+        "browseEndpoint": {
+         "browseId": "UCkfDU6zGNelhdPjGgxCV41A",
+         "browseEndpointContextSupportedConfigs": {
+          "browseEndpointContextMusicConfig": {
+           "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+          }
+         }
+        }
+       }
+      },
+      {
+       "text": " • "
+      },
+      {
+       "text": "235 Tr lượt xem"
+      },
+      {
+       "text": " • "
+      },
+      {
+       "text": "499 N lượt thích"
+      }
+     ]
+    },
+    "thumbnail": {
+     "thumbnails": [
+      {
+       "url": "https://i.ytimg.com/vi/h7cOOfpdEfk/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nV7souOUZkCB-8iBIUgY8wZWScCA",
+       "width": 400,
+       "height": 225
+      },
+      {
+       "url": "https://i.ytimg.com/vi/h7cOOfpdEfk/hq720.jpg?sqp=-oaymwEKCKAGEMIDIABIWg&rs=AMzJL3kUli0e2gSVSw7J8mQhMRpCJUanrg",
+       "width": 800,
+       "height": 450
+      },
+      {
+       "url": "https://i.ytimg.com/vi/h7cOOfpdEfk/hq720.jpg?sqp=-oaymwEKCNUGEN8DIABIWg&rs=AMzJL3k8TiTGcOa9pwKlBFn8jzORQ7kbwQ",
+       "width": 853,
+       "height": 479
+      }
+     ]
+    },
+    "lengthText": {
+     "runs": [
+      {
+       "text": "5:18"
+      }
+     ]
+    },
+    "selected": false,
+    "navigationEndpoint": {
+     "watchEndpoint": {
+      "videoId": "h7cOOfpdEfk",
+      "playlistId": "RDAMVMzoEtcR5EW08",
+      "index": 3,
+      "params": "OAHyAQIIAQ%3D%3D",
+      "playerParams": "8AUBygYQNTIxNTJCNDk0NkMyRjczRtIHCQlXARCCnT_ysLAIAg%3D%3D",
+      "playlistSetVideoId": "52152B4946C2F73F",
+      "watchEndpointMusicSupportedConfigs": {
+       "watchEndpointMusicConfig": {
+        "hasPersistentPlaylistPanel": true,
+        "musicVideoType": "MUSIC_VIDEO_TYPE_OMV"
+       }
+      }
+     }
+    },
+    "videoId": "h7cOOfpdEfk",
+    "shortBylineText": {
+     "runs": [
+      {
+       "text": "Karik"
+      }
+     ]
+    },
+    "playlistSetVideoId": "52152B4946C2F73F",
+    "canReorder": true
+   }
+  },
+  {
+   "playlistPanelVideoRenderer": {
+    "title": {
+     "runs": [
+      {
+       "text": "bình yên - Vũ. (feat. Binz)"
+      }
+     ]
+    },
+    "longBylineText": {
+     "runs": [
+      {
+       "text": "Vũ.",
+       "navigationEndpoint": {
+        "browseEndpoint": {
+         "browseId": "UCtmovuboAb2Yi_bD0wqLP0Q",
+         "browseEndpointContextSupportedConfigs": {
+          "browseEndpointContextMusicConfig": {
+           "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+          }
+         }
+        }
+       }
+      },
+      {
+       "text": " và "
+      },
+      {
+       "text": "Binz",
+       "navigationEndpoint": {
+        "browseEndpoint": {
+         "browseId": "UCuVwM-xqo_3H3vjQc-ZwNpA",
+         "browseEndpointContextSupportedConfigs": {
+          "browseEndpointContextMusicConfig": {
+           "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+          }
+         }
+        }
+       }
+      },
+      {
+       "text": " • "
+      },
+      {
+       "text": "100 Tr lượt xem"
+      },
+      {
+       "text": " • "
+      },
+      {
+       "text": "215 N lượt thích"
+      }
+     ]
+    },
+    "thumbnail": {
+     "thumbnails": [
+      {
+       "url": "https://i.ytimg.com/vi/f9P7_qWrf38/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3k7Von7tiO1xG4dqZs24QCrRYBr5w",
+       "width": 400,
+       "height": 225
+      },
+      {
+       "url": "https://i.ytimg.com/vi/f9P7_qWrf38/hq720.jpg?sqp=-oaymwEKCKAGEMIDIABIWg&rs=AMzJL3lpzmxRQ9Ha81TwKCVGZ4zu9hCPFQ",
+       "width": 800,
+       "height": 450
+      },
+      {
+       "url": "https://i.ytimg.com/vi/f9P7_qWrf38/hq720.jpg?sqp=-oaymwEKCNUGEN8DIABIWg&rs=AMzJL3m9H62EoXncrei1dDiK3cb1n9sDLg",
+       "width": 853,
+       "height": 479
+      }
+     ]
+    },
+    "lengthText": {
+     "runs": [
+      {
+       "text": "3:23"
+      }
+     ]
+    },
+    "selected": false,
+    "navigationEndpoint": {
+     "watchEndpoint": {
+      "videoId": "f9P7_qWrf38",
+      "playlistId": "RDAMVMzoEtcR5EW08",
+      "index": 4,
+      "params": "OAHyAQIIAQ%3D%3D",
+      "playerParams": "8AUBygYQMDkwNzk2QTc1RDE1MzkzMrAIAg%3D%3D",
+      "playlistSetVideoId": "090796A75D153932",
+      "watchEndpointMusicSupportedConfigs": {
+       "watchEndpointMusicConfig": {
+        "hasPersistentPlaylistPanel": true,
+        "musicVideoType": "MUSIC_VIDEO_TYPE_OMV"
+       }
+      }
+     }
+    },
+    "videoId": "f9P7_qWrf38",
+    "shortBylineText": {
+     "runs": [
+      {
+       "text": "Vũ."
+      },
+      {
+       "text": " và "
+      },
+      {
+       "text": "Binz"
+      }
+     ]
+    },
+    "playlistSetVideoId": "090796A75D153932",
+    "canReorder": true
+   }
+  },
+  {
+   "playlistPanelVideoRenderer": {
+    "title": {
+     "runs": [
+      {
+       "text": "Muộn Rồi Mà Sao Còn"
+      }
+     ]
+    },
+    "longBylineText": {
+     "runs": [
+      {
+       "text": "Sơn Tùng M-TP",
+       "navigationEndpoint": {
+        "browseEndpoint": {
+         "browseId": "UC3muIvzjhubNpJ4Pn_0kCQw",
+         "browseEndpointContextSupportedConfigs": {
+          "browseEndpointContextMusicConfig": {
+           "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+          }
+         }
+        }
+       }
+      },
+      {
+       "text": " • "
+      },
+      {
+       "text": "246 Tr lượt xem"
+      },
+      {
+       "text": " • "
+      },
+      {
+       "text": "2,6 Tr lượt thích"
+      }
+     ]
+    },
+    "thumbnail": {
+     "thumbnails": [
+      {
+       "url": "https://i.ytimg.com/vi/xypzmu5mMPY/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kDp4TVSvfJVBC0EaReXWpb8PE9Jg",
+       "width": 400,
+       "height": 225
+      },
+      {
+       "url": "https://i.ytimg.com/vi/xypzmu5mMPY/hq720.jpg?sqp=-oaymwEKCKAGEMIDIABIWg&rs=AMzJL3kO624lgsz2mLreUB8khBHzGOi_bg",
+       "width": 800,
+       "height": 450
+      },
+      {
+       "url": "https://i.ytimg.com/vi/xypzmu5mMPY/hq720.jpg?sqp=-oaymwEKCNUGEN8DIABIWg&rs=AMzJL3kCH4apctkU94QbMb5XKOLm8aGMiQ",
+       "width": 853,
+       "height": 479
+      }
+     ]
+    },
+    "lengthText": {
+     "runs": [
+      {
+       "text": "4:49"
+      }
+     ]
+    },
+    "selected": false,
+    "navigationEndpoint": {
+     "watchEndpoint": {
+      "videoId": "xypzmu5mMPY",
+      "playlistId": "RDAMVMzoEtcR5EW08",
+      "index": 5,
+      "params": "OAHyAQIIAQ%3D%3D",
+      "playerParams": "8AUBygYQMTJFRkIzQjFDNTdERTRFMbAIAg%3D%3D",
+      "playlistSetVideoId": "12EFB3B1C57DE4E1",
+      "watchEndpointMusicSupportedConfigs": {
+       "watchEndpointMusicConfig": {
+        "hasPersistentPlaylistPanel": true,
+        "musicVideoType": "MUSIC_VIDEO_TYPE_OMV"
+       }
+      }
+     }
+    },
+    "videoId": "xypzmu5mMPY",
+    "shortBylineText": {
+     "runs": [
+      {
+       "text": "Sơn Tùng M-TP"
+      }
+     ]
+    },
+    "playlistSetVideoId": "12EFB3B1C57DE4E1",
+    "canReorder": true
+   }
+  },
+  {
+   "playlistPanelVideoRenderer": {
+    "title": {
+     "runs": [
+      {
+       "text": "TOULIVER X JUSTATEE - FORGET ABOUT HER (OFFICIAL MV)"
+      }
+     ]
+    },
+    "longBylineText": {
+     "runs": [
+      {
+       "text": "JustaTee",
+       "navigationEndpoint": {
+        "browseEndpoint": {
+         "browseId": "UCz3Q1vuUWCX5aFide-RS-qA",
+         "browseEndpointContextSupportedConfigs": {
+          "browseEndpointContextMusicConfig": {
+           "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+          }
+         }
+        }
+       }
+      },
+      {
+       "text": " • "
+      },
+      {
+       "text": "21 Tr lượt xem"
+      },
+      {
+       "text": " • "
+      },
+      {
+       "text": "82 N lượt thích"
+      }
+     ]
+    },
+    "thumbnail": {
+     "thumbnails": [
+      {
+       "url": "https://i.ytimg.com/vi/jIq0QVDLvfw/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3neXlbZziBxIqCVq1WagdUr0ITcQA",
+       "width": 400,
+       "height": 225
+      },
+      {
+       "url": "https://i.ytimg.com/vi/jIq0QVDLvfw/hq720.jpg?sqp=-oaymwEKCKAGEMIDIABIWg&rs=AMzJL3nciNnusn_eu50MBGtc-k_6zl1a7g",
+       "width": 800,
+       "height": 450
+      },
+      {
+       "url": "https://i.ytimg.com/vi/jIq0QVDLvfw/hq720.jpg?sqp=-oaymwEKCNUGEN8DIABIWg&rs=AMzJL3k0EMbYFi7ui4HXgNChR_TbXiaglQ",
+       "width": 853,
+       "height": 479
+      }
+     ]
+    },
+    "lengthText": {
+     "runs": [
+      {
+       "text": "3:43"
+      }
+     ]
+    },
+    "selected": false,
+    "navigationEndpoint": {
+     "watchEndpoint": {
+      "videoId": "jIq0QVDLvfw",
+      "playlistId": "RDAMVMzoEtcR5EW08",
+      "index": 6,
+      "params": "OAHyAQIIAQ%3D%3D",
+      "playerParams": "8AUBygYQNTMyQkIwQjQyMkZCQzdFQ7AIAg%3D%3D",
+      "playlistSetVideoId": "532BB0B422FBC7EC",
+      "watchEndpointMusicSupportedConfigs": {
+       "watchEndpointMusicConfig": {
+        "hasPersistentPlaylistPanel": true,
+        "musicVideoType": "MUSIC_VIDEO_TYPE_OMV"
+       }
+      }
+     }
+    },
+    "videoId": "jIq0QVDLvfw",
+    "shortBylineText": {
+     "runs": [
+      {
+       "text": "JustaTee"
+      }
+     ]
+    },
+    "playlistSetVideoId": "532BB0B422FBC7EC",
+    "canReorder": true
+   }
+  },
+  {
+   "playlistPanelVideoRenderer": {
+    "title": {
+     "runs": [
+      {
+       "text": "Lệ Lưu Ly"
+      }
+     ]
+    },
+    "longBylineText": {
+     "runs": [
+      {
+       "text": "DT Tập Rap",
+       "navigationEndpoint": {
+        "browseEndpoint": {
+         "browseId": "UChDP863o1E66lgkQH415j9A",
+         "browseEndpointContextSupportedConfigs": {
+          "browseEndpointContextMusicConfig": {
+           "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+          }
+         }
+        }
+       }
+      },
+      {
+       "text": ", "
+      },
+      {
+       "text": "VŨ PHỤNG TIÊN",
+       "navigationEndpoint": {
+        "browseEndpoint": {
+         "browseId": "UCnrfGNCebgOZmqZoo3ecfyQ",
+         "browseEndpointContextSupportedConfigs": {
+          "browseEndpointContextMusicConfig": {
+           "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+          }
+         }
+        }
+       }
+      },
+      {
+       "text": " và "
+      },
+      {
+       "text": "Drum7",
+       "navigationEndpoint": {
+        "browseEndpoint": {
+         "browseId": "UCS_uYAG4LNpr6SHYfaQbQCw",
+         "browseEndpointContextSupportedConfigs": {
+          "browseEndpointContextMusicConfig": {
+           "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+          }
+         }
+        }
+       }
+      },
+      {
+       "text": " • "
+      },
+      {
+       "text": "101 Tr lượt xem"
+      },
+      {
+       "text": " • "
+      },
+      {
+       "text": "243 N lượt thích"
+      }
+     ]
+    },
+    "thumbnail": {
+     "thumbnails": [
+      {
+       "url": "https://i.ytimg.com/vi/0tFUfuEhh28/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lpMXwojihPD-l4tdaR4LZ5Ej8tQw",
+       "width": 400,
+       "height": 225
+      },
+      {
+       "url": "https://i.ytimg.com/vi/0tFUfuEhh28/hq720.jpg?sqp=-oaymwEKCKAGEMIDIABIWg&rs=AMzJL3mTom-7FtO1motZFC8FAgsLPgh_Bw",
+       "width": 800,
+       "height": 450
+      },
+      {
+       "url": "https://i.ytimg.com/vi/0tFUfuEhh28/hq720.jpg?sqp=-oaymwEKCNUGEN8DIABIWg&rs=AMzJL3kCD2DlykBLSNnM2wyZrLV31t7s5w",
+       "width": 853,
+       "height": 479
+      }
+     ]
+    },
+    "lengthText": {
+     "runs": [
+      {
+       "text": "3:46"
+      }
+     ]
+    },
+    "selected": false,
+    "navigationEndpoint": {
+     "watchEndpoint": {
+      "videoId": "0tFUfuEhh28",
+      "playlistId": "RDAMVMzoEtcR5EW08",
+      "index": 7,
+      "params": "OAHyAQIIAQ%3D%3D",
+      "playerParams": "8AUBygYQQ0FDREQ0NjZCM0VEMTU2NbAIAg%3D%3D",
+      "playlistSetVideoId": "CACDD466B3ED1565",
+      "watchEndpointMusicSupportedConfigs": {
+       "watchEndpointMusicConfig": {
+        "hasPersistentPlaylistPanel": true,
+        "musicVideoType": "MUSIC_VIDEO_TYPE_OMV"
+       }
+      }
+     }
+    },
+    "videoId": "0tFUfuEhh28",
+    "shortBylineText": {
+     "runs": [
+      {
+       "text": "DT Tập Rap"
+      },
+      {
+       "text": ", "
+      },
+      {
+       "text": "VŨ PHỤNG TIÊN"
+      },
+      {
+       "text": " và "
+      },
+      {
+       "text": "Drum7"
+      }
+     ]
+    },
+    "playlistSetVideoId": "CACDD466B3ED1565",
+    "canReorder": true
+   }
+  }
+ ]
+}
