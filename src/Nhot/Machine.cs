@@ -94,7 +94,7 @@ sealed class Machine(Engine engine, HttpClient http)
     /// <summary>Asked for on a thread of its own: some of it takes long enough to hold up what moves.</summary>
     /// <summary>"", "none" (this is the newest), "found", "busy" or "failed".</summary>
     public string Update = "";
-    public Task<object> Describe() { var kept = clips.ToArray(); var screens = Win32.Taskbars().Count; return Task.Run(() => Describe(kept, screens)); }
+    public Task<object> Describe() { var kept = clips.ToArray(); var screens = Win32.Taskbars().Count; return Task.Run(async () => { await Task.WhenAny(Radios.Look(), Task.Delay(400)); return Describe(kept, screens); }); }
 
     object Describe(Clip[] clips, int screens) => new
     {
@@ -102,7 +102,7 @@ sealed class Machine(Engine engine, HttpClient http)
         volumes = Try(Volumes, []),
         outputs = Try(Outputs, []),
         mic = Try(() => { using var d = devices.GetDefaultAudioEndpoint(DataFlow.Capture, Role.Communications); return !d.AudioEndpointVolume.Mute; }, true),
-        specs = Computer.Parts, net = Net(), meeting = NextMeeting(),
+        radio = Radios.Now, specs = Computer.Parts, net = Net(), meeting = NextMeeting(),
         brightness, clips = clips.Select(c => new { text = c.Text, image = c.Image }), monitors = screens,
         startup = StartsWithWindows, notifications = toasts.Access, cpu = (int)Math.Round(cpu), ram = Ram(), battery = Battery(),
         taskbar = Try<object?>(() => TaskbarSettings.Now, null), version = Release.Name(new(App.Version)), update = Update,
@@ -135,6 +135,12 @@ sealed class Machine(Engine engine, HttpClient http)
 
     static T Try<T>(Func<T> f, T otherwise) { try { return f(); } catch (Exception e) when (e is COMException or InvalidCastException or ArgumentException or UnauthorizedAccessException or InvalidOperationException) { return otherwise; } }
 
+    async void Flip(Task<bool> job, string page)
+    {
+        if (await job) return;
+        engine.Toast("Windows không cho đổi từ đây, bạn chỉnh trong Cài đặt nhé"); Open(page);
+    }
+
     public void Do(string a, JsonElement m)
     {
         string S(string k) => m.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString()! : "";
@@ -156,6 +162,8 @@ sealed class Machine(Engine engine, HttpClient http)
                 engine.Toast(all ? "Đã dọn gọn taskbar" : "Đã dọn gọn. Riêng thời tiết, widget thì Windows không cho app ngoài tắt");
                 break;
             case "bluetooth": Open("ms-settings:bluetooth"); break;
+            case "flipBluetooth": Flip(Radios.FlipBluetooth(), "ms-settings:bluetooth"); break;
+            case "flipAirplane": Flip(Radios.FlipAirplane(), "ms-settings:network-airplanemode"); break;
             case "banners": if (!engine.Settings.HideBanners) _ = Task.Run(Banners.Restore); break;
             case "sampleBuds": engine.Show(new("headphones", "#2F6FDB", "AirPods Pro", "Trái 92%, phải 95%", Do: () => Open("ms-settings:bluetooth")), true); break;
             case "credit": Open("https://www.threads.com/@phamtrieuhai_"); break;

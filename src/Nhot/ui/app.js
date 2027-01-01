@@ -360,14 +360,15 @@ const TOOL = {
     const t = E.track, s = E.settings, y = sys, c = y?.clips[0];
     const sec = (l, go) => `<button class="sec ${U.cols[go] ? 'on' : ''}" data-a="col:${go}" aria-expanded="${!!U.cols[go]}">${l}<span>${i(U.cols[go] ? 'left' : 'right')}</span></button>`;
     const tile = (a, ic, l, on, sub) => `<button class="box tg ${on ? 'on' : ''}" data-a="${a}"><span class="rd">${i(ic)}</span><span><b>${l}</b><small>${sub || (on ? 'Đang bật' : 'Đang tắt')}</small></span></button>`;
+    const none = v => y && v == null ? 'Máy không có' : '';
     const dot = (k, ic, l) => `<button data-a="flip:${k}" aria-pressed="${!!s[k]}" class="${s[k] ? 'on' : ''}"><span class="rd">${i(ic)}</span>${l}</button>`;
     const fat = (id, ic, v, l, x = '') => `<label class="fat" style="--v:${v}">${i(ic)}<input type="range" id="${id}" min="0" max="100" value="${v}" aria-label="${l}" ${x}><b class="n">${Math.round(v)}%</b></label>`;
     return `<div class="np">${t ? backdrop(t) : ''}<button class="np0" data-a="openApp" title="Mở app nhạc">${cover(t?.cover, 226)}<span><b class="el">${esc(t?.title || 'Chưa phát nhạc')}</b><span class="el">${esc(t ? t.artist : 'Bấm để mở app nhạc')}</span></span></button>${t ? A('toggle', E.on ? 'Tạm dừng' : 'Phát', 'cb', i(E.on ? 'pause' : 'play', 1)) : ''}</div>` +
-      sec('Tiện ích', 'tools') + `<div class="t2">${tile('flip:quiet', 'bellOff', 'Im lặng', s.quiet)}${tile('tool:focus', 'flag', 'Tập trung', E.focus, E.focus ? 'Còn ' + clock(E.focus.left) : '')}</div>` +
+      sec('Tiện ích', 'tools') + `<div class="t2">${tile('flip:quiet', 'bellOff', 'Im lặng', s.quiet)}${tile('tool:focus', 'flag', 'Tập trung', E.focus, E.focus ? 'Còn ' + clock(E.focus.left) : '')}${tile('air', 'plane', 'Chế độ bay', y?.radio?.air, none(y?.radio?.air))}${tile('bt', 'bluetooth', 'Bluetooth', y?.radio?.bt, none(y?.radio?.bt))}</div>` +
       sec('Thiết lập Nhot', 'setup') + `<div class="box t3">${dot('barLyrics', 'music', 'Lời nhạc')}${dot('notifications', 'bell', 'Thông báo')}${dot('noticeBuds', 'headphones', 'Tai nghe')}</div>` +
       (y ? `<div class="box">${fat('v0', 'volume', y.master, 'Âm lượng chung', 'data-vol=""')}${y.brightness >= 0 ? fat('bri', 'sun', y.brightness, 'Độ sáng màn hình') : ''}${y.volumes.slice(0, 2).map((v, k) => app(v, k + 1)).join('')}${y.volumes.length > 2 ? `<button class="li" data-a="tool:mix">${i('ellipsis')}<span class="g">Còn ${y.volumes.length - 2} app nữa</span></button>` : ''}</div>
       <div class="box ou">${outs(y.outputs)}</div>` : wait) +
-      (s.clipboard ? `<div class="box"><button class="sec in" data-a="tool:clips">Bộ nhớ tạm<span>${i('right')}</span></button>${c ? `<button class="li" data-a="copy:0" title="Chép lại">${c.image ? `<img src="${esc(c.image)}" alt=""><span class="g"><b>Ảnh</b><small>${esc(c.text)}</small></span>` : `${i('clipboard')}<span class="g el">${esc(c.text)}</span>`}</button>` : '<small>Chưa chép gì</small>'}</div>` : '') +
+      (s.clipboard ? `<div class="box"><button class="sec in" data-a="tool:clips">Bộ nhớ tạm<span>${i('right')}</span></button>${c ? `<button class="li" data-a="copy:0" title="Chép lại">${c.image ? `<img class="pic" src="${esc(c.image)}" alt=""><span class="g">Ảnh <small class="sz">${esc(c.text)}</small></span>` : `${i('clipboard')}<span class="g el">${esc(c.text)}</span>`}</button>` : '<small>Chưa chép gì</small>'}</div>` : '') +
       `<div class="box"><button class="li" data-a="settings">${i('settings')}<span class="g">Cài đặt</span>${i('right')}</button><button class="li" data-a="tool:place">${i('panel')}<span class="g">Dọn taskbar, dời lyrics</span>${i('right')}</button><div class="li">${i('power')}<span class="g">Khởi động cùng Windows</span>${sw('startup', y?.startup, 'Khởi động cùng Windows')}</div><button class="li" data-a="update">${i('download')}<span class="g">${y?.update === 'found' ? 'Có bản mới, bấm để cài' : y?.update === 'busy' ? 'Đang kiểm tra...' : 'Kiểm tra cập nhật'}${y?.version ? ' · bản ' + esc(y.version) : ''}</span></button>${COFFEE.image || COFFEE.link ? `<button class="li" data-a="tool:coffee">${i('milk')}<span class="g">Ủng hộ em Nhót hộp sữa nhé</span>${i('right')}</button>` : ''}<button class="li red" data-a="quit">${i('logout')}<span class="g">Thoát</span></button></div>`;
   },
   tools: () => title('Tiện ích', 'menu') + COL.tools(),
@@ -455,6 +456,8 @@ function search(kind, q, after = 350) {
 
 // ---------------------------------------------------------------- what the buttons do
 const fresh = async () => { sys = await host.ask('system'); draw(); };
+/** The switch shows what was asked at once; Windows needs a moment to do it. */
+const radio = (k, a) => { const r = sys?.radio; if (r && r[k] != null) { r[k] = !r[k]; if (k === 'air' && r.air && r.bt != null) r.bt = false; draw(); } host.send(a); setTimeout(fresh, 1500); };
 const refresh = () => setTimeout(fresh, 120);
 const go = (v, arg = '', keep = true) => { if (keep && (v !== U.view || arg !== U.arg)) U.trail = v === 'home' ? [] : [...U.trail, [U.view, U.arg]].slice(-30); U.view = v; U.arg = arg; U.full = false; if (!wide()) { U.panel = ''; U.menu = false; } $('mn').scrollTop = 0; if (v === 'settings') fresh(); };
 const T = id => tracks.get(id);
@@ -493,7 +496,8 @@ const ACT = {
   playNext: () => host.send('addNext', { track: U.more }), toList: () => { U.md = L.playlists.length ? 'addTo' : 'new'; }, unlist: () => host.send('removeFrom', { list: U.arg, id: U.more.id }),
   // the little window
   qs: () => { U.qs = !U.qs; if (U.qs) { $('q2').value = ''; setTimeout(() => $('q2').focus(), 30); } }, tool: k => turnTo('tool', () => { U.tool = k; }),
-  output: (...id) => { host.send('output', { id: id.join(':') }); refresh(); }, mic: () => { host.send('mic'); refresh(); }, startup: () => { host.send('startup'); refresh(); },
+  output: (...id) => { host.send('output', { id: id.join(':') }); refresh(); }, mic: () => { host.send('mic'); refresh(); },
+  air: () => radio('air', 'flipAirplane'), bt: () => radio('bt', 'flipBluetooth'), startup: () => { host.send('startup'); refresh(); },
   copy: k => { host.send('copy', { v: +k }); toast('Đã sao chép lại'); }, deleteClip: k => { host.send('deleteClip', { v: +k }); refresh(); }, clearClips: () => { host.send('clearClips'); refresh(); },
   sleep: m => { host.send('sleep', { v: +m }); if (U.md) U.md = ''; }, focus: m => host.send('focus', { v: +m }), timer: m => host.send('timer', { v: +m }), settings: () => { host.send('openApp', { view: 'settings' }); },
   allowNotifications: () => { host.send('allowNotifications'); setTimeout(fresh, 1500); },
