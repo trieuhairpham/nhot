@@ -266,3 +266,35 @@ body.pop{overflow:hidden auto;background:#202022}body.pop::-webkit-scrollbar{wid
 /* blue is what is in use, grey is what is left */
 .us{flex:1;height:5px;border-radius:3px;background:#48484a;overflow:hidden}.us i{display:block;height:100%;border-radius:3px;background:var(--ac);transition:width .8s var(--smooth)}#pop .li:has(>.us) .nme{width:44px}
 #pop .box>.fat:last-child{margin-bottom:2px}
+/* ---- the little window in the manner of the iPhone's Control Center: frosted panes over whatever lies behind the window.
+   .glass on the body: Windows blurs what is behind. Without it a dark ground stands in. */
+body.pop{--gl:#ffffff21;--gl2:#ffffff2b;--gh:#ffffff3d;--blue:#0A84FF}
+body.pop.glass{background:transparent}html:has(body.glass){background:transparent}
+#pop .pan{--pbg:#1b1b1f;--pl:var(--gl);--ps:#ffffffa3;--ac:var(--blue);--ck:#fff;--cki:#1c1c1e}
+body.glass #pop .pan{--pbg:#16161a59}
+#pop .box,#pop .np,#pop .pv{border-radius:20px}
+#pop .box{background:linear-gradient(150deg,#ffffff2b,#ffffff1a);box-shadow:inset 0 0 0 1px #ffffff12,inset 0 1px 0 #ffffff26}
+#pop .np{background:linear-gradient(150deg,#ffffff2b,#ffffff1a);box-shadow:inset 0 0 0 1px #ffffff12}
+#pop .np:has(.bk){background:linear-gradient(100deg,var(--c1),var(--c2))}
+#pop .tg{border-radius:20px}#pop .c2>.box{border-radius:20px}
+/* round icons: frosted when off, white with the colour of the thing when on */
+#pop .rd{background:var(--gl2);color:#fff;transition:background .25s,color .25s}
+#pop .on>.rd,#pop .rd.on{background:#fff;color:var(--ic,var(--blue))}
+#pop [data-a="flip:quiet"]{--ic:#FF453A}#pop [data-a="tool:focus"]{--ic:#5E5CE6}#pop [data-a="flip:barLyrics"]{--ic:#FF375F}#pop [data-a="flip:notifications"]{--ic:#FF9500}
+#pop [data-a=air].on>.rd{background:#FF9F0A;color:#fff}#pop [data-a=bt].on>.rd,#pop .ou .rd.on{background:var(--blue);color:#fff}
+#pop .tg[data-a="tool:focus"] .rd svg,#pop .tg[data-a=air] .rd svg,#pop .tg[data-a="flip:quiet"] .rd svg,#pop .t3 [data-a="flip:notifications"] .rd svg,#pop .t3 [data-a="flip:barLyrics"] .rd svg circle{fill:currentColor}
+/* the icon before a line stands in a circle of its own */
+#pop .li>svg.i:first-child{width:28px;height:28px;padding:6.5px;margin:0;border-radius:50%;background:var(--gl2);color:#fff;stroke-width:2.2}
+#pop .li{min-height:34px}#pop .red>svg.i:first-child{background:#FF453A;color:#fff}#pop .red{color:#FF6961}
+#pop .sec span,#pop .sec.in span,#pop .np .cb,#pop .cb.back,#pop .pan h2 .cb,#pop .col .li .cb{background:var(--gl2)}#pop .pan h2 .back{margin-left:0}#pop .pan h2 .cb{width:30px;height:30px}#pop .pan h2 .cb svg.i{width:16px;height:16px}
+#pop .sec.on span{background:#fff;color:#1c1c1e}#pop .cb:hover,#pop .sec:hover span{background:var(--gh)}
+/* sliders: white fills the frosted track, and what is written on them turns dark where the white is */
+#pop .fat{height:32px;border-radius:16px;background:linear-gradient(90deg,#fff calc(var(--v)*1%),#ffffff26 0);isolation:isolate}
+#pop .fat svg.i{width:17px;height:17px;color:#32ADE6;stroke-width:2.4}#pop .fat:has(#bri) svg.i{color:#FFB800;fill:currentColor}
+#pop .fat b{color:#fff;mix-blend-mode:difference}
+#pop .pan input[type=range]{--s:#fff;--r:#ffffff2b}#pop .us{background:#ffffff2b}
+#pop .sw{background:#78788066}#pop .sw[aria-checked=true]{background:#34C759}
+#pop .bt{background:var(--blue);border-radius:18px}#pop .bt.q,#pop .q2{background:var(--gl2);border-radius:18px}
+#pop .box .chips button,#pop .chips button,#pop .seg button{background:var(--gl2)}#pop .chips button.on,#pop .box .chips .on,#pop .seg .on{background:#fff;color:#1c1c1e}
+#pop .clip{background:var(--gl);border-radius:16px}#pop .fld{background:#ffffff1f;border-radius:14px}#pop .wh button:hover{background:var(--gh)}
+#pop .tl button{background:var(--gl)}#pop .box h3>svg.i{color:#fff}

@@ -46,6 +46,20 @@ static class Win32
     public static void Round(nint h) { var v = 2; DwmSetWindowAttribute(h, 33, ref v, 4); }
     /// <summary>Windows draws a thin frame around the whole window, also where a cut took the corners away. A cut window goes without.</summary>
     public static void Frame(nint h, bool on) { var corner = on ? 2 : 1; DwmSetWindowAttribute(h, 33, ref corner, 4); var line = on ? -1 : -2; DwmSetWindowAttribute(h, 34, ref line, 4); var edge = on ? 0 : 1; DwmSetWindowAttribute(h, 2, ref edge, 4); /* 1: Windows draws nothing of its own around it, no line and no shadow */ }
+    [StructLayout(LayoutKind.Sequential)] struct Accent { public int State, Flags; public uint Color; public int Animation; }
+    [StructLayout(LayoutKind.Sequential)] struct Composition { public int What; public nint Data; public int Size; }
+    [DllImport("user32")] static extern int SetWindowCompositionAttribute(nint h, ref Composition c);
+    /// <summary>What lies behind the window shows through it, blurred, wherever the window itself draws nothing. Colour is AABBGGRR, and may not be all clear.</summary>
+    public static bool Blur(nint h, uint colour)
+    {
+        var a = new Accent { State = 4, Color = colour }; var size = Marshal.SizeOf<Accent>(); var at = Marshal.AllocHGlobal(size);
+        try { Marshal.StructureToPtr(a, at, false); var c = new Composition { What = 19, Data = at, Size = size }; return SetWindowCompositionAttribute(h, ref c) != 0; }
+        catch (EntryPointNotFoundException) { return false; } // not a documented call: one day it may be gone
+        finally { Marshal.FreeHGlobal(at); }
+    }
+    /// <summary>"Transparency effects" in the settings of Windows.</summary>
+    public static bool Transparent => Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "EnableTransparency", 1) is not 0;
+
     /// <summary>Windows leaves this window's coming and going to us.</summary>
     public static void Still(nint h) { var v = 1; DwmSetWindowAttribute(h, 3, ref v, 4); }
     [DllImport("user32")] static extern bool SetLayeredWindowAttributes(nint h, uint key, byte alpha, int flags);

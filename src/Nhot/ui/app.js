@@ -365,7 +365,7 @@ const TOOL = {
     const dot = (k, ic, l) => `<button data-a="flip:${k}" aria-pressed="${!!s[k]}" class="${s[k] ? 'on' : ''}"><span class="rd">${i(ic)}</span>${l}</button>`;
     const fat = (id, ic, v, l, x = '') => `<label class="fat" style="--v:${v}">${i(ic)}<input type="range" id="${id}" min="0" max="100" value="${v}" aria-label="${l}" ${x}><b class="n">${Math.round(v)}%</b></label>`;
     return `<div class="np">${t ? backdrop(t) : ''}<button class="np0" data-a="openApp" title="Mở app nhạc">${cover(t?.cover, 226)}<span><b class="el">${esc(t?.title || 'Chưa phát nhạc')}</b><span class="el">${esc(t ? t.artist : 'Bấm để mở app nhạc')}</span></span></button>${t ? A('toggle', E.on ? 'Tạm dừng' : 'Phát', 'cb', i(E.on ? 'pause' : 'play', 1)) : ''}</div>` +
-      sec('Tiện ích', 'tools') + `<div class="t2">${tile('flip:quiet', 'bellOff', 'Im lặng', s.quiet)}${tile('tool:focus', 'flag', 'Tập trung', E.focus, E.focus ? 'Còn ' + clock(E.focus.left) : '')}${tile('air', 'plane', 'Chế độ bay', y?.radio?.air, none(y?.radio?.air))}${tile('bt', 'bluetooth', 'Bluetooth', y?.radio?.bt, none(y?.radio?.bt))}</div>` +
+      sec('Tiện ích', 'tools') + `<div class="t2">${tile('flip:quiet', 'bellOff', 'Im lặng', s.quiet)}${tile('tool:focus', 'moon', 'Tập trung', E.focus, E.focus ? 'Còn ' + clock(E.focus.left) : '')}${tile('air', 'plane', 'Chế độ bay', y?.radio?.air, none(y?.radio?.air))}${tile('bt', 'bluetooth', 'Bluetooth', y?.radio?.bt, none(y?.radio?.bt))}</div>` +
       sec('Thiết lập Nhot', 'setup') + `<div class="box t3">${dot('barLyrics', 'music', 'Lời nhạc')}${dot('notifications', 'bell', 'Thông báo')}${dot('noticeBuds', 'headphones', 'Tai nghe')}</div>` +
       (y ? `<div class="box">${y.volumes.length ? `<button class="sec in ${U.apps ? 'dn' : ''}" data-a="apps" aria-expanded="${!!U.apps}">Âm lượng${y.brightness >= 0 ? ', độ sáng' : ''}<span>${i('down')}</span></button>` : ''}${fat('v0', 'volume', y.master, 'Âm lượng chung', 'data-vol=""')}${y.brightness >= 0 ? fat('bri', 'sun', y.brightness, 'Độ sáng màn hình') : ''}${U.apps ? y.volumes.map((v, k) => app(v, k + 1)).join('') : ''}</div>
       <div class="box ou">${outs(y.outputs)}</div>` : wait) +
@@ -568,7 +568,7 @@ host.start(m => {
   if (m.t === 'state' && !first) { first = true; painted(); }
 });
 $('qi').innerHTML = $('qi2').innerHTML = i('search');
-$(mode).hidden = false; document.body.classList.add(mode);
+$(mode).hidden = false; document.body.classList.add(mode); if (/[?&]glass=1/.test(location.search)) document.body.classList.add('glass');
 if (mode === 'app' && window.chrome?.webview) for (const d of ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw']) { const x = document.createElement('div'); x.className = 'edge ' + d; x.onmousedown = e => { if (e.button === 0) host.send('resize', { edge: d }); }; $('app').append(x); }
 setInterval(() => { if (!document.hidden && mode === 'pop' && (U.tool) && !document.querySelector('input:active')) fresh(); }, 2000);
 

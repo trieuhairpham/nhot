@@ -19,6 +19,10 @@ sealed class WebWindow : Window
     readonly Func<Task<CoreWebView2Environment>> environment;
     readonly Func<string, Task<object>?> answer;
     readonly WebView2 view = new();
+    /// <summary>What a shape on its way is filled with: the window itself may be clear.</summary>
+    readonly Brush plain;
+    /// <summary>The window is clear, and Windows blurs what is behind it.</summary>
+    bool glass;
     bool started, heard, warming;
     DateTime hiddenAt;
     object? pending;
@@ -31,17 +35,24 @@ sealed class WebWindow : Window
     {
         (this.mode, this.engine, this.environment, this.answer) = (mode, engine, environment, answer);
         var small = mode == "pop";
-        Title = "Nhot"; WindowStyle = WindowStyle.None; Background = new SolidColorBrush(Color.FromRgb(0x20, 0x20, 0x22)); Content = view;
+        Title = "Nhot"; WindowStyle = WindowStyle.None; Background = plain = new SolidColorBrush(Color.FromRgb(0x20, 0x20, 0x22)); Content = view;
         ResizeMode = small ? ResizeMode.NoResize : ResizeMode.CanMinimize;
         ShowInTaskbar = !small; Topmost = small;
         (Width, Height) = small ? (324, 300) : (1120, 740);
         if (!small) { MinWidth = 420; MinHeight = 480; WindowStartupLocation = WindowStartupLocation.CenterScreen; MaxHeight = SystemParameters.MaximizedPrimaryScreenHeight - 14; }
         view.DefaultBackgroundColor = System.Drawing.Color.FromArgb(0x20, 0x20, 0x22);
-        SourceInitialized += (_, _) => { Win32.Round(Handle); if (small) Win32.ToolWindow(Handle, false); };
+        SourceInitialized += (_, _) => { Win32.Round(Handle); if (small) { Win32.ToolWindow(Handle, false); Frost(); } };
         Closing += (_, e) => { if (Application.Current != null && !Application.Current.Dispatcher.HasShutdownStarted) { e.Cancel = true; if (small) Hide(); else Away(Home?.Invoke()); } };
         IsVisibleChanged += (_, _) => { if (!IsVisible) { hiddenAt = DateTime.UtcNow; halo?.Hide(); if (small) { held = aside = false; flight?.Drop(); } } };
         if (small) DpiChanged += (_, _) => Dispatcher.BeginInvoke(() => { if (IsVisible) Place(); }); // Windows resizes it when it crosses to a monitor with another scale
         if (small) Deactivated += (_, _) => { if (!Demo.On && Workshop.Ui == null) Leave(); }; // while it is being worked on it stays
+    }
+
+    void Frost()
+    {
+        if (!Win32.Transparent || !Win32.Blur(Handle, 0x66141211)) return; // it stays dark, as before
+        glass = true; Background = Brushes.Transparent; view.DefaultBackgroundColor = System.Drawing.Color.Transparent;
+        HwndSource.FromHwnd(Handle)!.CompositionTarget!.BackgroundColor = Colors.Transparent;
     }
 
     /// <summary>Where the window sinks back to: the bar.</summary>
@@ -73,7 +84,7 @@ sealed class WebWindow : Window
         ShowActivated = false; Win32.SetWindowPos(Handle, 0, -30000, -30000, w, h, Win32.NoActivate | Win32.NoZOrder); Show(); ShowActivated = true;
         Win32.SetWindowPos(Handle, 0, -30000, -30000, w, h, Win32.NoActivate | Win32.NoZOrder); Begin();
         if (place.Length > 0) Post(new { t = "show", view = place });
-        (flight ??= new()).Fly(from, to, k, new(330, 0.85, Tint?.Invoke() ?? Background) { Picture = last, Logo = true, RoundFrom = Math.Min(from.Width, from.Height) / k / 2, Wait = heard ? 0.5 : 2, Fade = 0.14 }, () =>
+        (flight ??= new()).Fly(from, to, k, new(330, 0.85, Tint?.Invoke() ?? plain) { Picture = last, Logo = true, RoundFrom = Math.Min(from.Width, from.Height) / k / 2, Wait = heard ? 0.5 : 2, Fade = 0.14 }, () =>
         {
             void Put() => Win32.SetWindowPos(Handle, 0, x, y, w, h, Win32.NoActivate | Win32.NoZOrder);
             Put(); Put(); // twice: the first may bring it to a monitor with another scale
@@ -92,7 +103,7 @@ sealed class WebWindow : Window
         var whole = WindowState == WindowState.Maximized;
         var k = Win32.ScreenAt(from).Scale;
         // It gets dark as it sinks, and the last of it goes down behind the taskbar.
-        (flight ??= new()).Fly(from, to, k, new(200, 1, Tint?.Invoke() ?? Background) { Picture = last, RoundTo = Math.Min(to.Width, to.Height) / k / 2, Floor = to.Top, Fade = 0.06,
+        (flight ??= new()).Fly(from, to, k, new(200, 1, Tint?.Invoke() ?? plain) { Picture = last, RoundTo = Math.Min(to.Width, to.Height) / k / 2, Floor = to.Top, Fade = 0.06,
             Seen = p => Math.Clamp((0.94 - p) / 0.3, 0, 1), Solid = p => Math.Clamp((1.05 - p) / 0.4, 0, 1) }, () => { });
         Hide(); if (whole) WindowState = WindowState.Normal;
     }
@@ -181,8 +192,8 @@ sealed class WebWindow : Window
         int w = (int)(to.Width * 0.55), h = (int)(to.Height * 0.55), mid = Math.Clamp((anchor.Left + anchor.Right) / 2, to.Left + w / 2, to.Right - w / 2), low = to.Bottom + (int)(to.Height * 0.3);
         var from = card ? new Win32.Rect { Left = mid - w / 2, Right = mid - w / 2 + w, Top = low - h, Bottom = low } : new() { Left = to.Left, Right = to.Right, Top = to.Top + (int)(14 * k), Bottom = to.Bottom + (int)(14 * k) };
         (flight ??= new()).Fly(from, to, k, card
-            ? new(210, 0.76, Tint?.Invoke() ?? Background) { Art = Art?.Invoke(), Floor = anchor.Top, Wait = 0.4, Solid = p => Math.Clamp(p / 0.2, 0, 1) }
-            : new(380, 1, Background) { Wait = 0.4, Solid = p => Math.Clamp(p / 0.7, 0, 1) }, () =>
+            ? new(210, 0.76, Tint?.Invoke() ?? plain) { Art = Art?.Invoke(), Floor = anchor.Top, Wait = 0.4, Solid = p => Math.Clamp(p / 0.2, 0, 1) }
+            : new(380, 1, plain) { Wait = 0.4, Solid = p => Math.Clamp(p / 0.7, 0, 1) }, () =>
         {
             Win32.Still(Handle); // Windows would fade it in once more
             Place(); Show(); Place(); Activate(); Win32.SetForegroundWindow(Handle); view.Focus();
@@ -198,7 +209,7 @@ sealed class WebWindow : Window
         if (last == null || !IsVisible || flight is { Busy: true } || !Win32.GetWindowRect(Handle, out var me)) return false;
         var (m, k) = Win32.ScreenAt(anchor);
         var area = new Win32.Rect { Left = Math.Max(m.Left, me.Right - (int)(980 * k)), Top = m.Top, Right = Math.Min(m.Right, me.Right + (int)(330 * k)), Bottom = anchor.Top };
-        (flight ??= new()).Cover(me, area.Around(me), k, new(1, 1, Background) { Picture = last, Stretched = false, Seen = _ => 1 });
+        (flight ??= new()).Cover(me, area.Around(me), k, new(1, 1, plain) { Picture = last, Stretched = false, Seen = _ => 1 });
         key = null; held = true; await Task.Delay(25);
         return true;
     }
@@ -212,7 +223,7 @@ sealed class WebWindow : Window
         // Out of sight meanwhile, but not hidden: that would take the keyboard from it.
         Win32.SetWindowPos(Handle, 0, -30000, -30000, to.Width, to.Height, Win32.NoActivate | Win32.NoZOrder);
         var wider = turn == "col";
-        f.Go(to, new(wider ? 190 : 300, wider ? 0.9 : 1, Background) { Picture = last, Stretched = false, Wait = 0.4, Seen = p => wider ? 1 : Math.Clamp(1 - p / 0.45, 0, 1) }, () =>
+        f.Go(to, new(wider ? 190 : 300, wider ? 0.9 : 1, plain) { Picture = last, Stretched = false, Wait = 0.4, Seen = p => wider ? 1 : Math.Clamp(1 - p / 0.45, 0, 1) }, () =>
         {
             aside = false; if (!IsVisible) return;
             Place(); Place(); Send("""{"t":"enter"}""");
@@ -326,6 +337,6 @@ sealed class WebWindow : Window
             if (css) await core.ExecuteScriptAsync("document.querySelectorAll('link[rel=stylesheet]').forEach(l => l.href = l.href.split('?')[0] + '?' + Date.now())");
             else { pending = shown; core.Reload(); } // and back to the page that was open
         });
-        core.Navigate("https://nhot.ui/index.html?mode=" + mode);
+        core.Navigate("https://nhot.ui/index.html?mode=" + mode + (glass ? "&glass=1" : ""));
     }
 }
