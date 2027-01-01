@@ -63,6 +63,7 @@ static class Demo
         }
         e.Do("play", new { track = new Track("demo", "Một Bài Hát Có Cái Tên Khá Dài Để Thử Chữ Trôi", "Nghệ sĩ thử", "", Environment.GetEnvironmentVariable("NHOT_COVER") ?? "", 200) });
         e.Do("seek", new { v = 30 });
+        if (step == "reply") e.Show(new("message", "#8A4FB0", "Minh", "Tối nay đi xem phim với cả nhóm không, mình đặt vé luôn nhé", "Trả lời", Message: true) { App = "Zalo" }, true);
         if (step == "notice") e.Show(new("message", "#2A7AB8", "Đã chụp màn hình", "Bấm để mở ảnh") { App = "Nhot" }, true);
         if (step == "lyrics") bar.Sample(new Lyrics([new(0, 300, "Mình ngồi sát lại gần hơn một chút", [new(0, 4, 0, 1), new(5, 4, 1, 300)])]));
         if (step == "grow")

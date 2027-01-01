@@ -402,15 +402,16 @@ sealed class Bar : Window
         var close = new Grid { Width = 17, Height = 17, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Cursor = Cursors.Hand, Opacity = 0 };
         close.Children.Add(new Ellipse { Fill = Frozen(Color.FromRgb(0x5A, 0x5A, 0x5E)) }); close.Children.Add(Glyph("x", 9, 3));
         close.MouseLeftButtonUp += (_, e) => { e.Handled = true; engine.Dismiss(); };
-        pill.Measure(new(double.PositiveInfinity, Tall));
-        var need = pill.DesiredSize.Width;
         // A canvas lets the notice keep its full size while the room for it still grows.
-        var c = new Canvas { Width = need, Height = Tall, HorizontalAlignment = HorizontalAlignment.Left, Background = Brushes.Transparent };
-        pill.Width = need - Gap - 6; Canvas.SetTop(pill, (Tall - 38) / 2);
+        // It is measured in its place: outside the window its words have another font, and another width.
+        var c = new Canvas { Height = Tall, HorizontalAlignment = HorizontalAlignment.Left, Background = Brushes.Transparent };
+        c.Children.Add(pill); isle.Children.Add(c); isle.Visibility = Visibility.Visible;
+        pill.Measure(new(double.PositiveInfinity, Tall));
+        var need = Math.Ceiling(pill.DesiredSize.Width);
+        c.Width = need; pill.Width = need - Gap - 6; Canvas.SetTop(pill, (Tall - 38) / 2);
         Canvas.SetLeft(close, need - 19); Canvas.SetTop(close, 1);
-        c.Children.Add(pill); c.Children.Add(close); isle.Children.Add(c);
+        c.Children.Add(close);
         c.MouseEnter += (_, _) => Ease(close, OpacityProperty, 1, 120); c.MouseLeave += (_, _) => Ease(close, OpacityProperty, 0, 160);
-        isle.Visibility = Visibility.Visible;
         room.To = need; open.To = 1;
         if (!had && open.X < 0.05) room.X = need; else Ease(c, OpacityProperty, 1, 220, null, 0);
         Wake();

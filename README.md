@@ -2,7 +2,7 @@
 
 Thanh nhạc trên taskbar Windows 11: bài đang phát, lời chạy theo nhạc, thông báo, cửa sổ nghe nhạc từ YouTube Music.
 
-Bản 0.3. Cần Windows 11 và .NET 10 Desktop Runtime. Khi có bản mới, nhot báo trên taskbar và chỉ cài khi bạn bấm **Cài**.
+Bản 0.4. Cần Windows 11 và .NET 10 Desktop Runtime. Khi có bản mới, nhot báo trên taskbar và chỉ cài khi bạn bấm **Cài**.
 
 Threads [@phamtrieuhai_](https://www.threads.com/@phamtrieuhai_).
 Ý tưởng gốc là của Mubar <3

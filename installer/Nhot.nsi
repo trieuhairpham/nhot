@@ -12,7 +12,7 @@ OutFile "${OUT}"
 RequestExecutionLevel user
 InstallDir "$LOCALAPPDATA\Programs\Nhot"
 !ifndef VER
-  !define VER "0.3.0"
+  !define VER "0.4.0"
 !endif
 VIProductVersion "${VER}.0"
 VIAddVersionKey /LANG=1066 ProductName "Nhot"
