@@ -1,5 +1,9 @@
 # nhot
 
+Chỉ là một cái dự án cá nhân nho nhỏ mình đã mượn ý tưởng của Mubar và mình đem về tự làm để mình dùng với những chức năng phù hợp với mình. 
+
+Nhót là tên cậu con trai đầu lòng của mình. Mình rất yêu Nhót <3
+
 Thanh nhạc trên taskbar Windows 11: bài đang phát, lời chạy theo nhạc, thông báo, cửa sổ nghe nhạc từ YouTube Music.
 
 Bản 0.3. Cần Windows 11 và .NET 10 Desktop Runtime. Khi có bản mới, nhot báo trên taskbar và chỉ cài khi bạn bấm **Cài**.
