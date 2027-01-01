@@ -3,15 +3,19 @@ using System.Text.Json;
 
 namespace Nhot.Core;
 
-public record Release(Version Version, string Url, string Sha256);
+public record Release(Version Version, string Url, string Sha256)
+{
+    /// <summary>As people read it: 0.2, and 0.2.1.</summary>
+    public static string Name(Version v) => v.Build > 0 ? v.ToString(3) : v.ToString(2);
+}
 
-/// <summary>Looks for a newer version in the download folder of a GitHub repository ("owner/name").</summary>
+/// <summary>Looks for a newer version on the release page of a GitHub repository ("owner/name").</summary>
 public class Updates(HttpClient http, string repo, Version mine)
 {
     public bool Possible => repo.Length > 0;
-    string Folder => $"https://raw.githubusercontent.com/{repo}/main/tai-ve/";
+    string Folder => $"https://github.com/{repo}/releases/latest/download/";
 
-    /// <summary>The newest version, if it is newer than this one. ban-moi.json next to the installer names it: {"version":"1.2.3","sha256":"..."}.</summary>
+    /// <summary>The newest version, if it is newer than this one. ban-moi.json next to the installer names it: {"version":"0.2.0","sha256":"..."}.</summary>
     public async Task<Release?> Check(CancellationToken stop = default)
     {
         using var r = await http.GetAsync(Folder + "ban-moi.json", stop);

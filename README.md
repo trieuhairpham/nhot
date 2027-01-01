@@ -2,7 +2,7 @@
 
 Thanh nhạc trên taskbar Windows 11: bài đang phát, lời chạy theo nhạc, thông báo, cửa sổ nghe nhạc từ YouTube Music.
 
-Repo này chỉ có mã nguồn, không kèm file cài.
+Bản 0.2. Cần Windows 11 và .NET 10 Desktop Runtime. Khi có bản mới, nhot báo trên taskbar và chỉ cài khi bạn bấm **Cài**.
 
 Threads [@phamtrieuhai_](https://www.threads.com/@phamtrieuhai_).
 Ý tưởng gốc là của Mubar <3
@@ -28,7 +28,7 @@ Cần .NET 10 SDK.
 
 Vừa sửa vừa xem (trên Windows): mở thư mục này bằng VS Code rồi bấm `Ctrl + Shift + B`, hoặc mở `xem-thu.cmd`. Sửa file trong `src/Nhot/ui` thì giao diện đổi ngay khi lưu; sửa file `.cs` thì app tự mở lại. Bấm F12 trong cửa sổ nhạc hoặc bảng để xem từng phần.
 
-Đóng bộ cài trên máy mình (cần thêm NSIS, kết quả nằm trong `tai-ve`, không đưa vào repo):
+Ra bản mới: đổi số phiên bản trong `Directory.Build.props`, rồi chạy lệnh dưới (cần thêm NSIS). Đăng cả ba file trong `tai-ve` lên một Release mới: app đọc `ban-moi.json` ở Release mới nhất để biết có bản mới, và kiểm tra mã SHA-256 trước khi cài.
 
 ```bash
 tools/ra-ban.sh
@@ -36,4 +36,4 @@ tools/ra-ban.sh
 
 ## Riêng tư
 
-Lịch sử nghe, playlist và cài đặt chỉ nằm trong `%LOCALAPPDATA%\Nhot` trên máy bạn. nhot không có máy chủ riêng và không thu thập dữ liệu. App gửi tên bài tới YouTube Music và LRCLIB để tìm nhạc và lời; nếu bạn nhập thành phố thì gửi vị trí thành phố đó tới Open-Meteo. Khi bạn dán link playlist hoặc link lịch, app tải dữ liệu từ đúng link đó.
+Lịch sử nghe, playlist và cài đặt chỉ nằm trong `%LOCALAPPDATA%\Nhot` trên máy bạn. nhot không có máy chủ riêng và không thu thập dữ liệu. App gửi tên bài tới YouTube Music và LRCLIB để tìm nhạc và lời; nếu bạn nhập thành phố thì gửi vị trí thành phố đó tới Open-Meteo. Khi bạn dán link playlist hoặc link lịch, app tải dữ liệu từ đúng link đó. App hỏi GitHub xem có bản mới mỗi 8 giờ.

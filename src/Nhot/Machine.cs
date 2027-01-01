@@ -105,7 +105,7 @@ sealed class Machine(Engine engine, HttpClient http)
         specs = Computer.Parts, net = Net(), meeting = NextMeeting(),
         brightness, clips = clips.Select(c => new { text = c.Text, image = c.Image }), monitors = screens,
         startup = StartsWithWindows, notifications = toasts.Access, cpu = (int)Math.Round(cpu), ram = Ram(), battery = Battery(),
-        taskbar = Try<object?>(() => TaskbarSettings.Now, null), version = App.Version, update = Update,
+        taskbar = Try<object?>(() => TaskbarSettings.Now, null), version = Release.Name(new(App.Version)), update = Update,
         buds = buds.Now is { } b ? new { name = b.Name, left = b.Left, right = b.Right, @case = b.Case, single = b.Single } : null,
     };
 

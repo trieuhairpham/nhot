@@ -74,7 +74,7 @@ async void Serve(HttpListenerContext c)
                 {
                     master, volumes = new[] { new { id = "chrome", name = "Chrome", volume = 41 }, new { id = "zoom", name = "Zoom", volume = 75 }, new { id = "dc", name = "Discord", volume = 100 }, new { id = "st", name = "Steam", volume = 88 } },
                     outputs = new[] { new { id = "1", name = "Loa", sub = "High Definition Audio Device", on = true }, new { id = "2", name = "Tai nghe", sub = "USB Audio Device", on = false } },
-                    mic, brightness = 70, clips, monitors = 2, taskbar = bar, version = "1.2.3", update = "", startup = true, notifications = "ok", cpu = 17, ram = 58, battery = 82, net = new { name = "Ethernet", down = 135000.0, up = 158000.0 }, meeting = "Không có họp trong 1 giờ tới",
+                    mic, brightness = 70, clips, monitors = 2, taskbar = bar, version = "0.2", update = "", startup = true, notifications = "ok", cpu = 17, ram = 58, battery = 82, net = new { name = "Ethernet", down = 135000.0, up = 158000.0 }, meeting = "Không có họp trong 1 giờ tới",
                     specs = new List<Specs.Line> { new("cpu", "AMD Ryzen 7 7800X3D 8-Core Processor", "AMD · 8 nhân, 16 luồng · 4,2 GHz") }.Concat(Specs.Ram([new(17179869184, 34, 6000, "04CD", "F5-6000J3038F16G"), new(17179869184, 34, 6000, "04CD", "F5-6000J3038F16G")])).Concat([new("gpu", "NVIDIA GeForce RTX 4070", "12 GB VRAM · 2560 × 1440, 165 Hz"), new("board", "B650M GAMING WIFI", "Mainboard · Gigabyte Technology Co., Ltd."), new("disk", "Samsung SSD 990 PRO 2TB", "SSD NVMe · 2 TB"), new("monitor", "Windows 11 Pro", "25H2 · bản dựng 26200 · 64-bit")]),
                     buds = new { name = "AirPods Pro", left = 92, right = 95, @case = 80, single = -1 },
                 },

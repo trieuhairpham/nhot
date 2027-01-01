@@ -134,7 +134,7 @@ public partial class App : Application
             newer = await updates.Check();
             machine.Update = newer == null ? "none" : "found";
             if (newer == null) { if (asked) engine.Toast("Bạn đang dùng bản mới nhất"); }
-            else if (asked || told != newer.Version) { told = newer.Version; engine.Show(new("download", "#2A7AB8", "Có bản mới", "nhot " + newer.Version, "Cài", InstallUpdate) { App = "nhot" }, asked); }
+            else if (asked || told != newer.Version) { told = newer.Version; engine.Show(new("download", "#2A7AB8", "Có bản mới", "nhot " + Release.Name(newer.Version), "Cài", InstallUpdate) { App = "nhot" }, asked); }
         }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException or JsonException or KeyNotFoundException) { machine.Update = "failed"; if (asked) engine.Toast("Chưa kiểm tra được, xem lại mạng nhé"); }
     }
@@ -143,7 +143,7 @@ public partial class App : Application
     async void InstallUpdate()
     {
         if (newer is not { } r || machine.Update == "busy") return;
-        machine.Update = "busy"; engine.Toast("Đang tải bản " + r.Version);
+        machine.Update = "busy"; engine.Toast("Đang tải bản " + Release.Name(r.Version));
         try
         {
             var file = await updates.Fetch(r, Path.Combine(Path.GetTempPath(), "nhot-update"));

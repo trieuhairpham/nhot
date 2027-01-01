@@ -11,9 +11,9 @@ public class UpdateTests
     }
     static readonly byte[] Setup = [1, 2, 3];
     static string Sum => Convert.ToHexString(SHA256.HashData(Setup)).ToLowerInvariant();
-    static Updates New(string version, string sum) => new(new(new Web(u => u == "https://raw.githubusercontent.com/a/nhot/main/tai-ve/ban-moi.json"
+    static Updates New(string version, string sum) => new(new(new Web(u => u == "https://github.com/a/nhot/releases/latest/download/ban-moi.json"
         ? (HttpStatusCode.OK, System.Text.Encoding.UTF8.GetBytes($$"""{"version":"{{version}}","sha256":"{{sum}}"}"""))
-        : u == "https://raw.githubusercontent.com/a/nhot/main/tai-ve/NhotSetup.exe" ? (HttpStatusCode.OK, Setup) : (HttpStatusCode.NotFound, []))), "a/nhot", new(1, 2, 0));
+        : u == "https://github.com/a/nhot/releases/latest/download/NhotSetup.exe" ? (HttpStatusCode.OK, Setup) : (HttpStatusCode.NotFound, []))), "a/nhot", new(1, 2, 0));
 
     [Theory, InlineData("1.3.0", true), InlineData("1.2.1", true), InlineData("1.10.0", true), InlineData("1.2.0", false), InlineData("1.1.9", false), InlineData("beta", false)]
     public async Task Only_a_newer_version_counts(string tag, bool found) => Assert.Equal(found, await New(tag, Sum).Check() != null);
