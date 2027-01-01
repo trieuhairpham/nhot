@@ -145,7 +145,7 @@ function travel() {
   if (at.md && was.md !== at.md) move($('md').firstElementChild, [{ opacity: 0, transform: 'scale(.88)' }, { opacity: 1, transform: 'none' }]);
 }
 const A = (a, label, cls, inner) => `<button data-a="${esc(a)}" aria-label="${esc(label)}" title="${esc(label)}" class="${cls}">${inner}</button>`;
-const small = (u, px) => /googleusercontent\.com/.test(u) ? u.replace(/=w\d+-h\d+/, `=w${px}-h${px}`) : u;
+const small = (u, px) => px > 320 && /i\.ytimg\.com\/vi\/[\w-]{11}\/mqdefault\.jpg$/.test(u) ? u.replace('mqdefault', 'hq720') : /googleusercontent\.com/.test(u) ? u.replace(/=w\d+-h\d+/, `=w${px}-h${px}`) : u;
 const cover = (u, px = 120, cls = '') => `<span class="cv ${cls}">${i('music')}${/^(https:|data:image)/.test(u || '') ? `<img src="${esc(small(u, px))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}</span>`;
 document.addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.remove(); }, true);
 const eq = '<span class="eq"><i></i><i></i><i></i><i></i></span>';
@@ -215,7 +215,9 @@ const head = (o, l, extra = '') => `<div class="ph ${o.round ? 'ar' : ''}">${cov
 const retry = a => `<div class="nil">Không kết nối được. Kiểm tra mạng rồi thử lại.<br><button class="wb" data-a="${a}">Thử lại</button></div>`;
 const hello = () => { const h = new Date().getHours(); return h < 11 ? 'Chào buổi sáng' : h < 14 ? 'Chào buổi trưa' : h < 18 ? 'Chào buổi chiều' : 'Chào buổi tối'; };
 const shelf = (id, name, tiles, extra = '') => `<h2>${name}${extra}<span class="ar2">${A(`slide:${id}:-1`, 'Lùi', 'cb', i('left'))}${A(`slide:${id}:1`, 'Tiếp', 'cb', i('right'))}</span></h2><div class="sh" id="sh-${id}">${tiles.join('')}</div>`;
-/** What Vietnam watches most on YouTube Music, asked for again every hour. */
+// Not every video has the large picture: YouTube sends a small grey one in its place.
+addEventListener('load', e => { const g = e.target; if (g.tagName === 'IMG' && g.naturalWidth === 120 && /\/hq720\.jpg$/.test(g.src) && g.closest('.cv')) g.src = g.src.replace('hq720', 'mqdefault'); }, true);
+/** What Vietnam watches most on YouTube, asked for again every hour. */
 function chart() {
   if (U.topAt && Date.now() - U.topAt < 36e5) return;
   U.topAt = Date.now();
@@ -248,7 +250,7 @@ const VIEW = {
   home() {
     const h = U.home; chart();
     if (U.top?.length && U.front === undefined) show(0);
-    if (h === undefined) { U.home = null; host.ask('open', { id: 'FEmusic_home' }).then(r => { U.home = r?.ok ? r.data : false; draw(); }); }
+    if (h === undefined) { U.home = null; host.ask('open', { id: 'home' }).then(r => { U.home = r?.ok ? r.data : false; draw(); }); }
     return `<div class="hero"><h1>${hello()}</h1><p>Hôm nay nghe gì đây?</p><button class="wb" data-a="v:search">${i('search')}Tìm bài hát</button>${U.top?.length ? `<div class="dots">${U.top.slice(0, 5).map((t, k) => `<button data-a="front:${k}" class="${k === U.front ? 'on' : ''}" aria-label="${esc(t.title)}" title="${esc(t.title)}"></button>`).join('')}</div>` : ''}</div>` +
       (U.top?.length ? shelf('top', 'Đang được nghe nhiều', U.top.map(tile)) : U.top ? retry('retop') : wait) +
       (L.recent.length ? shelf('rec', 'Nghe gần đây', L.recent.slice(0, 12).map(tile), '<button data-a="v:recent">Xem hết</button>') : '') +
@@ -287,7 +289,7 @@ const VIEW = {
       r('Lấy màu từ ảnh bìa', '', sw('flip:coverColors', s.coverColors, 'Lấy màu từ ảnh bìa')) +
       `<h2>Phát nhạc</h2>` + r('Âm lượng của nhot', '', range('vol', s.volume, 1, 'Âm lượng của nhot')) +
       r('Tự hòa bài sau vào bài này', s.crossfade ? s.crossfade + ' giây cuối bài' : 'Đang tắt', pick('crossfade', s.crossfade, [[0, 'Tắt'], [4, '4 giây'], [8, '8 giây'], [12, '12 giây']])) +
-      r('Tài khoản YouTube Music', E.signedIn ? (E.adsAnyway ? 'Đã đăng nhập nhưng vẫn có quảng cáo. Xem lại có đúng tài khoản Premium không.' : 'Đã đăng nhập.') : (E.signedIn === false ? 'Chưa đăng nhập. ' : '') + 'Có Premium thì đăng nhập để nghe không quảng cáo.', `<button class="bt q" data-a="login">${E.signedIn ? 'Đổi tài khoản' : 'Đăng nhập'}</button>`) +
+      r('Tài khoản YouTube', E.signedIn ? (E.adsAnyway ? 'Đã đăng nhập nhưng vẫn có quảng cáo. Xem lại có đúng tài khoản Premium không.' : 'Đã đăng nhập.') : (E.signedIn === false ? 'Chưa đăng nhập. ' : '') + 'Có Premium thì đăng nhập để nghe không quảng cáo.', `<button class="bt q" data-a="login">${E.signedIn ? 'Đổi tài khoản' : 'Đăng nhập'}</button>`) +
       r('Nền sáng', '', sw('theme', !s.dark, 'Nền sáng')) +
       `<h2>Thông báo</h2>` + r('Hiện thông báo trên thanh', y.notifications === 'denied' ? 'Windows đang chặn nhot đọc thông báo của app khác.' : y.notifications === 'none' ? 'Máy này không cho đọc thông báo của app khác. Báo thức, pin, mưa, lịch họp vẫn hiện.' : 'Popup của Windows vẫn hiện như thường', (y.notifications === 'denied' ? '<button class="bt q" data-a="allowNotifications">Cho phép</button>' : '') + sw('flip:notifications', s.notifications, 'Hiện thông báo')) +
       r('Im lặng', 'Tin nhắn chỉ hiện bong bóng nhỏ trong 5 giây', sw('flip:quiet', s.quiet, 'Im lặng')) +
@@ -306,7 +308,8 @@ function drawPop() {
   const card = U.card && t && !U.tool;
   if (drawPop.card && !t && !U.tool) host.send('hide'); // its song is gone
   drawPop.card = !!card;
-  set($('cd'), card ? `<div class="card">${backdrop(t)}${cover(t.cover, 544)}<div class="t"><b class="el">${esc(t.title)}</b><span class="el" style="opacity:.8">${esc(E.ad ? 'Quảng cáo YouTube' : E.loading ? 'Đang mở bài' : t.artist)}</span>${E.external ? `<span class="el src">từ ${esc(E.external)}</span>` : ''}</div><div class="ct">${E.external ? '' : heart(keep(t))}${A('previous', 'Bài trước', 'cb', i('prev', 1))}${A('toggle', E.on ? 'Tạm dừng' : 'Phát', 'cb big', i(E.on ? 'pause' : 'play', 1))}${A('next', 'Bài tiếp', 'cb', i('next', 1))}${A('openApp', 'Mở app nhạc', 'cb', i('expand'))}</div><div class="seek">${range('sk1', 0, E.dur, 'Tua bài', 'data-seek')}<div><span data-pos></span><span>${clock(E.dur)}</span></div></div></div>` : '');
+  set($('cd'), card ? `<div class="card">${backdrop(t)}${cover(t.cover, 544)}<div class="t"><b class="el">${esc(t.title)}</b><span class="el" style="opacity:.8">${esc(E.external ? [t.artist, 'từ ' + E.external].filter(Boolean).join(' · ') : E.ad ? 'Quảng cáo YouTube' : E.loading ? 'Đang mở bài' : t.artist)}</span></div><div class="ct">${E.external ? '' : heart(keep(t))}${A('previous', 'Bài trước', 'cb', i('prev', 1))}${A('toggle', E.on ? 'Tạm dừng' : 'Phát', 'cb big', i(E.on ? 'pause' : 'play', 1))}${A('next', 'Bài tiếp', 'cb', i('next', 1))}${A('openApp', 'Mở app nhạc', 'cb', i('expand'))}</div><div class="seek">${range('sk1', 0, E.dur, 'Tua bài', 'data-seek')}<div><span data-pos></span><span>${clock(E.dur)}</span></div></div></div>` : '');
+  document.body.classList.toggle('tall', !!U.tool);
   const cols = U.tool === 'menu' ? ['setup', 'tools'].filter(k => U.cols[k]) : [];
   set($('tool'), U.tool ? cols.length ? `<div class="pan cols"><div class="col">${TOOL.menu()}</div>${cols.map(k => `<div class="col" id="col-${k}">${COL[k]()}</div>`).join('')}</div>` : `<div class="pan">${TOOL[U.tool]()}</div>` : '');
   const h = Math.ceil($('pop').getBoundingClientRect().height), w = U.tool === 'place' ? 650 : U.tool ? 324 + cols.length * 314 : 392;
@@ -317,8 +320,8 @@ const title = (t, back = 'tools') => `<h2>${A('tool:' + back, 'Quay lại', 'cb 
 const sleepChips = () => `<div class="chips">${[15, 30, 45, 60].map(m => `<button data-a="sleep:${m}">${m} phút</button>`).join('')}<button data-a="sleep:-1" class="${E.sleep === -1 ? 'on' : ''}">Hết bài này</button></div>${E.sleep ? `<p style="margin-top:12px">${E.sleep > 0 ? `Còn khoảng ${Math.ceil(E.sleep / 60)} phút` : 'Tắt khi hết bài này'}</p><button class="lk2" data-a="sleep:0">Bỏ hẹn giờ</button>` : ''}`;
 const app = (v, k) => `<div class="li"><span class="ap" style="background:${v.id ? tint(v.name) : '#48484a'}">${v.icon ? `<img src="${esc(v.icon)}" alt="">` : v.id ? esc(v.name[0].toUpperCase()) : i('volume')}</span><span class="el nme">${esc(v.name)}</span>${range('v' + k, v.volume, 100, v.name, `data-vol="${esc(v.id)}"`)}<span class="n">${Math.round(v.volume)}%</span></div>`;
 const out = o => `<button class="li" data-a="output:${esc(o.id)}"><span class="rd ${o.on ? 'on' : ''}">${i('speaker')}</span><span class="g"><b class="el">${esc(o.name)}</b><small class="el">${esc(o.sub)}</small></span>${o.on ? `<span style="color:var(--ac)">${i('check')}</span>` : ''}</button>`;
-/** Where a coffee can be paid: a picture in this folder, a link, or both. With neither, the menu does not offer it. */
-const COFFEE = { image: 'coffee.png', bank: 'Techcombank', name: 'PHAM TRIEU HAI', note: 'Bố em Nhót', account: '19036733476015', link: '' };
+/** Hidden for now: "show: true" brings it back. Where a coffee can be paid: a picture in this folder, a link, or both. With neither, the menu does not offer it. */
+const COFFEE = { show: false, image: 'coffee.png', bank: 'Techcombank', name: 'PHAM TRIEU HAI', note: 'Bố em Nhót', account: '19036733476015', link: '' };
 /** The pets are drawn and can hop on the bar, but are not offered yet. */
 const PETS = false;
 /** The two columns the menu opens to its right. On their own they are pages. */
@@ -362,7 +365,7 @@ const TOOL = {
       (y ? `<div class="box">${y.volumes.length ? `<button class="sec in ${U.apps ? 'dn' : ''}" data-a="apps" aria-expanded="${!!U.apps}">Âm lượng${y.brightness >= 0 ? ', độ sáng' : ''}<span>${i('down')}</span></button>` : ''}${fat('v0', 'volume', y.master, 'Âm lượng chung', 'data-vol=""')}${y.brightness >= 0 ? fat('bri', 'sun', y.brightness, 'Độ sáng màn hình') : ''}${U.apps ? y.volumes.map((v, k) => app(v, k + 1)).join('') : ''}</div>
       <div class="box ou">${outs(y.outputs)}</div>` : wait) +
       (s.clipboard ? `<div class="box"><button class="sec in" data-a="tool:clips">Bộ nhớ tạm<span>${i('right')}</span></button>${c ? `<button class="li" data-a="copy:0" title="Chép lại">${c.image ? `<img class="pic" src="${esc(c.image)}" alt=""><span class="g">Ảnh <small class="sz">${esc(c.text)}</small></span>` : `${i('clipboard')}<span class="g el">${esc(c.text)}</span>`}</button>` : '<small>Chưa chép gì</small>'}</div>` : '') +
-      `<div class="box"><button class="li" data-a="settings">${i('settings')}<span class="g">Cài đặt</span>${i('right')}</button><button class="li" data-a="tool:place">${i('panel')}<span class="g">Dọn taskbar, dời lyrics</span>${i('right')}</button><div class="li">${i('power')}<span class="g">Khởi động cùng Windows</span>${sw('startup', y?.startup, 'Khởi động cùng Windows')}</div><button class="li" data-a="update">${i('download')}<span class="g">${y?.update === 'found' ? 'Có bản mới, bấm để cài' : y?.update === 'busy' ? 'Đang kiểm tra...' : 'Kiểm tra cập nhật'}${y?.version ? ' · bản ' + esc(y.version) : ''}</span></button>${COFFEE.image || COFFEE.link ? `<button class="li" data-a="tool:coffee">${i('milk')}<span class="g">Ủng hộ em Nhót hộp sữa nhé</span>${i('right')}</button>` : ''}<button class="li red" data-a="quit">${i('logout')}<span class="g">Thoát</span></button></div>`;
+      `<div class="box"><button class="li" data-a="settings">${i('settings')}<span class="g">Cài đặt</span>${i('right')}</button><button class="li" data-a="tool:place">${i('panel')}<span class="g">Dọn taskbar, dời lyrics</span>${i('right')}</button><div class="li">${i('power')}<span class="g">Khởi động cùng Windows</span>${sw('startup', y?.startup, 'Khởi động cùng Windows')}</div><button class="li" data-a="update">${i('download')}<span class="g">${y?.update === 'found' ? 'Có bản mới, bấm để cài' : y?.update === 'busy' ? 'Đang kiểm tra...' : 'Kiểm tra cập nhật'}${y?.version ? ' · bản ' + esc(y.version) : ''}</span></button>${COFFEE.show && (COFFEE.image || COFFEE.link) ? `<button class="li" data-a="tool:coffee">${i('milk')}<span class="g">Ủng hộ em Nhót hộp sữa nhé</span>${i('right')}</button>` : ''}<button class="li red" data-a="quit">${i('logout')}<span class="g">Thoát</span></button></div>`;
   },
   tools: () => title('Tiện ích', 'menu') + COL.tools(),
   setup: () => title('Thiết lập nhot', 'menu') + COL.setup(),
@@ -394,7 +397,7 @@ const buds = `<svg viewBox="0 0 300 150" style="width:100%;max-height:140px" ari
 
 // ---------------------------------------------------------------- dialogs
 const MD = {
-  import: () => `<h2>Lấy playlist</h2><p>Dán link playlist công khai từ Spotify, Apple Music, YouTube Music, NhacCuaTui, Deezer, hoặc danh sách “Ca sĩ - Tên bài”, mỗi dòng một bài.</p><textarea class="fld" id="it" rows="4" aria-label="Link hoặc danh sách" placeholder="https://"></textarea><p id="iw" role="alert" style="color:#B23318;margin:8px 0 0"></p><div class="ac"><button class="bt q" data-a="md:">Hủy</button><button class="bt" data-a="import">Lấy về</button></div>`,
+  import: () => `<h2>Lấy playlist</h2><p>Dán link playlist công khai từ Spotify, Apple Music, YouTube, NhacCuaTui, Deezer, hoặc danh sách “Ca sĩ - Tên bài”, mỗi dòng một bài.</p><textarea class="fld" id="it" rows="4" aria-label="Link hoặc danh sách" placeholder="https://"></textarea><p id="iw" role="alert" style="color:#B23318;margin:8px 0 0"></p><div class="ac"><button class="bt q" data-a="md:">Hủy</button><button class="bt" data-a="import">Lấy về</button></div>`,
   importing: () => `<h2>Đang tìm từng bài</h2><p>${U.imp ? `${U.imp.done} trên ${U.imp.of} bài` : 'Đang đọc danh sách'}</p><div class="bar"><i style="width:${U.imp ? U.imp.done / U.imp.of * 100 : 0}%"></i></div><div class="ac"><button class="bt q" data-a="stopImport">Dừng</button></div>`,
   new: () => `<form data-f="new"><h2>Playlist mới</h2><input class="fld" id="nn" maxlength="80" aria-label="Tên playlist" placeholder="Tên playlist" required><div class="ac"><button type="button" class="bt q" data-a="md:">Hủy</button><button class="bt">Tạo</button></div></form>`,
   addTo: () => `<h2>Thêm vào playlist</h2>${L.playlists.map(p => `<button class="clip" data-a="addTo:${p.id}"><span style="width:34px">${cover(p.tracks[0]?.cover)}</span>${esc(p.name)}</button>`).join('')}<div class="ac"><button class="bt q" data-a="md:">Hủy</button><button class="bt" data-a="md:new">Playlist mới</button></div>`,
@@ -455,7 +458,7 @@ const refresh = () => setTimeout(fresh, 120);
 const go = (v, arg = '', keep = true) => { if (keep && (v !== U.view || arg !== U.arg)) U.trail = v === 'home' ? [] : [...U.trail, [U.view, U.arg]].slice(-30); U.view = v; U.arg = arg; U.full = false; if (!wide()) { U.panel = ''; U.menu = false; } $('mn').scrollTop = 0; if (v === 'settings') fresh(); };
 const T = id => tracks.get(id);
 const ACT = {
-  col: k => turnTo('col', () => { U.cols[k] = !U.cols[k]; U.last = U.cols[k] ? k : ''; }),
+  col: k => turnTo('col', () => { const on = !U.cols[k]; if (on && U.wide && U.wide < 324 + 2 * 314) U.cols = {}; /* no room for both */ U.cols[k] = on; U.last = on ? k : ''; }),
   alarm1: () => { const a = E.settings.alarms[0]; host.send('setAlarm', { at: a?.at || '07:00', on: !a?.on }); },
   al: (k, d) => { const a = E.settings.alarms[0], [h, m] = (a?.at || '07:00').split(':').map(Number), p = n => String(n).padStart(2, '0'); host.send('setAlarm', { at: k === 'h' ? p((h + +d + 24) % 24) + ':' + p(m) : p(h) + ':' + p((m + d * 5 + 60) % 60), on: !!a?.on }); },
   credit: () => host.send('credit'), sampleBuds: () => host.send('sampleBuds'), openData: () => host.send('openData'),
@@ -545,13 +548,13 @@ document.addEventListener('contextmenu', e => { if (!/INPUT|TEXTAREA/.test(e.tar
 // ---------------------------------------------------------------- what arrives
 let first = false;
 host.start(m => {
-  if (m.t === 'state') { const was = now(), same = E.track?.id === m.track?.id; E = m; heard = performance.now(); late = 0; if (same && Math.abs(was - now()) < 1.2) late = was - now(); }
+  if (m.t === 'state') { if (E && m.signedIn !== E.signedIn && m.signedIn !== null && U.home !== null) U.home = undefined; const was = now(), same = E.track?.id === m.track?.id; E = m; heard = performance.now(); late = 0; if (same && Math.abs(was - now()) < 1.2) late = was - now(); }
   else if (m.t === 'library') L = m;
   else if (m.t === 'lyrics') lyrics = m.lines || null;
   else if (m.t === 'import') U.imp = m;
   else if (m.t === 'toast') return toast(m.text);
   else if (m.t === 'show') { // the window was opened at some place
-    if (mode === 'pop') { after = null; delete $('tool').dataset.late; document.body.classList.toggle('hold', !!m.grow); clearTimeout(entering); if (m.grow) entering = setTimeout(entered, 2500); else move($('pop'), [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], 480, '--smooth'); seen = {}; U.tool = m.tool || ''; U.cols = {}; drawPop.h = 0; if (U.tool) fresh(); }
+    if (mode === 'pop') { after = null; delete $('tool').dataset.late; document.body.classList.toggle('hold', !!m.grow); clearTimeout(entering); if (m.grow) entering = setTimeout(entered, 2500); else move($('pop'), [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], 480, '--smooth'); seen = {}; U.tool = m.tool || ''; U.cols = {}; U.wide = m.wide || 0; drawPop.h = 0; if (U.tool) fresh(); }
     else if (m.view) go(m.view);
   }
   else if (m.t === 'enter') { if (mode === 'pop') { drawPop.h = 0; draw(); entered(); } painted(); return; }
@@ -573,3 +576,25 @@ addEventListener('pointerdown', e => {
 });
 // While the panel is open its numbers go on, unless something in it is being dragged or typed.
 if (mode === 'pop') setInterval(() => { if (U.tool === 'menu' && (U.cols.tools || !sys) && !document.hidden && !document.querySelector('input:active, #tool input:focus:not([type=range])')) fresh(); }, 3000);
+
+// The bar that shows how far something is scrolled lies over the page, is there only while it scrolls, and goes a second later.
+{
+  const bar = document.createElement('div'); bar.id = 'bar'; bar.setAttribute('aria-hidden', 'true'); document.body.append(bar);
+  let el = null, gone = 0, grip = null;
+  const rest = () => { clearTimeout(gone); gone = setTimeout(() => { if (!grip) bar.classList.remove('on'); }, 1000); };
+  const lay = () => {
+    const root = el === document.scrollingElement || el === document.body, r = root ? { top: 0, right: innerWidth, height: innerHeight } : el.getBoundingClientRect();
+    const long = Math.max(32, r.height * r.height / el.scrollHeight), way = r.height - 12 - long, most = el.scrollHeight - r.height;
+    bar.style.cssText = `height:${long}px;left:${r.right - 9}px;top:${r.top + 6 + (most > 0 ? Math.min(1, el.scrollTop / most) : 0) * way}px`;
+    return most / way;
+  };
+  addEventListener('scroll', e => {
+    const t = e.target === document ? document.scrollingElement : e.target;
+    if (t.scrollHeight <= t.clientHeight + 1 || t.scrollTop === (t._top ?? 0)) return; // sideways, or nothing to scroll
+    t._top = t.scrollTop; el = t; lay(); bar.classList.add('on'); rest();
+  }, true);
+  bar.onpointerenter = () => clearTimeout(gone); bar.onpointerleave = () => grip || rest();
+  bar.onpointerdown = e => { bar.setPointerCapture(e.pointerId); grip = { y: e.clientY, from: el.scrollTop, by: lay() }; e.preventDefault(); };
+  bar.onpointermove = e => { if (grip) el.scrollTop = grip.from + (e.clientY - grip.y) * grip.by; };
+  bar.onpointerup = bar.onpointercancel = () => { grip = null; rest(); };
+}

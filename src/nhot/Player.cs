@@ -8,20 +8,20 @@ using Nhot.Core;
 
 namespace Nhot;
 
-/// <summary>One song on YouTube Music's own page, in a browser nobody sees.
+/// <summary>One song on YouTube's own page, in a browser nobody sees.
 /// The page is left as it is: its adverts play, and an account signed in there counts.</summary>
 sealed class Page : IPage
 {
     // Runs in the page. It reads the page's player and passes orders on; it changes nothing else.
     const string Script = """
         (() => {
-          if (location.hostname !== 'music.youtube.com' || window.top !== window) return;
+          if (location.hostname !== 'www.youtube.com' || window.top !== window) return;
           // The page would like to be asked before it goes. It goes when nhot says so.
           window.addEventListener('beforeunload', e => e.stopImmediatePropagation(), true);
           const s = { play: null, volume: null, seek: 0, own: '', over: false };
           window.__nhot = s;
           setInterval(() => {
-            const p = document.querySelector('#movie_player'), v = document.querySelector('video');
+            const p = document.querySelector('#movie_player'), v = (p && p.querySelector('video'));
             if (!p || !p.getVideoData || !v) return;
             const ad = p.classList.contains('ad-showing') || p.classList.contains('ad-interrupting');
             const id = (p.getVideoData() || {}).video_id || '';
@@ -71,7 +71,7 @@ sealed class Page : IPage
             var spoke = false;
             core.WebMessageReceived += async (_, e) =>
             {
-                if (dead || !e.Source.StartsWith("https://music.youtube.com/")) return;
+                if (dead || !e.Source.StartsWith("https://www.youtube.com/")) return;
                 using var d = JsonDocument.Parse(e.WebMessageAsJson); var m = d.RootElement;
                 bool B(string k) => m.GetProperty(k).GetBoolean();
                 Said?.Invoke(new(m.GetProperty("pos").GetDouble(), m.GetProperty("dur").GetDouble(), B("playing"), B("ad"), B("ended"), B("own"), m.GetProperty("user") is { ValueKind: JsonValueKind.True or JsonValueKind.False } u ? u.GetBoolean() : null));
@@ -82,7 +82,7 @@ sealed class Page : IPage
             core.NewWindowRequested += (_, e) => e.Handled = true;
             core.ProcessFailed += (_, _) => { if (!dead) Failed?.Invoke("process"); };
             core.NavigationCompleted += (_, e) => { if (!dead && !e.IsSuccess && e.WebErrorStatus != CoreWebView2WebErrorStatus.OperationCanceled) Failed?.Invoke(e.WebErrorStatus.ToString()); };
-            core.Navigate("https://music.youtube.com/watch?v=" + Uri.EscapeDataString(video));
+            core.Navigate("https://www.youtube.com/watch?v=" + Uri.EscapeDataString(video));
         }
         catch (Exception e) when (dead || e is WebView2RuntimeNotFoundException or InvalidOperationException or System.Runtime.InteropServices.COMException) { if (!dead) Failed?.Invoke(e.Message); }
     }

@@ -1,92 +1,64 @@
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace Nhot.Core;
 
-/// <summary>Reads YouTube Music's public catalogue, signed out. Only text and cover addresses:
-/// the sound itself is played by YouTube Music's own page (see Player).</summary>
-public class InnerTube(HttpClient http)
+/// <summary>Reads YouTube's public pages, signed out. Only text and the addresses of pictures:
+/// the sound itself is played by YouTube's own page (see Player).</summary>
+public partial class InnerTube(HttpClient http)
 {
     const string Api = "https://youtubei.googleapis.com/youtubei/v1/";
-
-    static readonly Dictionary<Kind, string> Filters = new()
-    {
-        [Kind.Song] = "EgWKAQIIAWoMEA4QChADEAQQCRAF",
-        [Kind.Album] = "EgWKAQIYAWoMEA4QChADEAQQCRAF",
-        [Kind.Artist] = "EgWKAQIgAWoMEA4QChADEAQQCRAF",
-        [Kind.Playlist] = "EgeKAQQoAEABagwQDhAKEAMQBBAJEAU=",
-    };
+    const string OnlyChannels = "EgIQAg==", OnlyPlaylists = "EgIQAw==", OnlyVideos = "EgIQAQ==", VideosTab = "EgZ2aWRlb3PyBgQKAjoA";
 
     async Task<JsonElement> Post(string method, Dictionary<string, object> body, CancellationToken ct)
     {
-        body["context"] = new { client = new { clientName = "WEB_REMIX", clientVersion = "1." + DateTime.UtcNow.AddDays(-7).ToString("yyyyMMdd") + ".01.00", hl = "vi", gl = "VN" } };
+        body["context"] = new { client = new { clientName = "WEB", clientVersion = "2." + DateTime.UtcNow.AddDays(-7).ToString("yyyyMMdd") + ".01.00", hl = "vi", gl = "VN" } };
         using var r = await http.PostAsJsonAsync(Api + method + "?prettyPrint=false", body, ct);
         r.EnsureSuccessStatusCode();
         return await r.Content.ReadFromJsonAsync<JsonElement>(ct);
     }
 
-    const int Few = 6;
+    Task<JsonElement> Ask(string query, string only, CancellationToken ct) => Post("search", new() { ["query"] = query, ["params"] = only }, ct);
 
-    async Task<JsonElement> Ask(string query, Kind? kind, CancellationToken ct)
-    {
-        var body = new Dictionary<string, object> { ["query"] = query };
-        if (kind is { } k) body["params"] = Filters[k];
-        return await Post("search", body, ct);
-    }
+    public async Task<List<Track>> Songs(string query, CancellationToken ct = default) =>
+        query.Trim().Length == 0 ? [] : ParseTracks(await Ask(query, OnlyVideos, ct));
 
-    /// <summary>A search filtered by kind sometimes comes back empty, or nearly, for things that do exist;
-    /// the unfiltered one does not. So when there is little, what the other finds is added.</summary>
-    public async Task<List<Track>> Songs(string query, CancellationToken ct = default)
-    {
-        if (query.Trim().Length == 0) return [];
-        var got = ParseTracks(await Ask(query, Kind.Song, ct));
-        if (got.Count < Few) got = got.Concat(ParseMixed(await Ask(query, null, ct))).DistinctBy(t => t.Id).ToList();
-        return got;
-    }
+    public async Task<List<Collection>> Collections(string query, Kind kind, CancellationToken ct = default) =>
+        query.Trim().Length == 0 ? [] : ParseCollections(await Ask(query, kind == Kind.Artist ? OnlyChannels : OnlyPlaylists, ct)).Where(c => c.Kind == kind).ToList();
 
-    public async Task<List<Collection>> Collections(string query, Kind kind, CancellationToken ct = default)
-    {
-        if (query.Trim().Length == 0) return [];
-        var got = ParseCollections(await Ask(query, kind, ct)).Where(c => c.Kind == kind).ToList();
-        if (got.Count >= Few) return got;
-        var mixed = ParseCollections(await Ask(query, null, ct));
-        got.AddRange(mixed.Where(c => c.Kind == kind));
-        // Still little: the page of the artist searched for lists their albums and playlists.
-        if (kind != Kind.Artist && got.DistinctBy(c => c.Id).Count() < Few && mixed.FirstOrDefault(c => c.Kind == Kind.Artist) is { } artist)
-            got.AddRange((await Open(artist.Id, ct)).More.Where(c => c.Kind == kind));
-        // The filtered search answers "nothing" at random: asked a few times more, it often does know.
-        if (got.Count == 0)
-            foreach (var again in await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => Ask(query, kind, ct)))) got.AddRange(ParseCollections(again).Where(c => c.Kind == kind));
-        return got.DistinctBy(c => c.Id).ToList();
-    }
-
-    /// <summary>What YouTube Music would play after a track.</summary>
+    /// <summary>What YouTube would play after a video: the mix it makes of it.</summary>
     public async Task<List<Track>> Radio(string videoId, CancellationToken ct = default) =>
-        ParseTracks(await Post("next", new() { ["videoId"] = videoId, ["playlistId"] = "RDAMVM" + videoId, ["isAudioOnly"] = true }, ct))
-            .Where(t => t.Id != videoId).ToList();
+        ParseTracks(await Post("next", new() { ["videoId"] = videoId, ["playlistId"] = "RD" + videoId }, ct)).Where(t => t.Id != videoId).ToList();
 
     /// <summary>YouTube's own weekly chart: the 100 music videos most watched in Vietnam.</summary>
     public const string TopVideos = "VLPL4fGSI1pDJn4FPCRZtojwqQro5GPY6cuV";
-    public async Task<List<Track>> Top(CancellationToken ct = default)
-    {
-        var got = ParseTracks(await Post("browse", new() { ["browseId"] = TopVideos }, ct));
-        // Should that list ever move, the charts page says where to.
-        if (got.Count == 0 && ParseCollections(await Post("browse", new() { ["browseId"] = "FEmusic_charts", ["formData"] = new { selectedValues = new[] { "VN" } } }, ct)).LastOrDefault(c => c.Kind == Kind.Playlist && c.Title.Contains("video") && c.Title.Contains("Việt Nam")) is { } list)
-            got = ParseTracks(await Post("browse", new() { ["browseId"] = list.Id }, ct));
+    public async Task<List<Track>> Top(CancellationToken ct = default) =>
         // Video titles shout; the song's name is enough.
-        return got.Take(40).Select(t => LyricsSource.CleanTitle(t.Title, t.Artist) is { Length: > 0 } n ? t with { Title = n } : t).ToList();
-    }
+        ParseTracks(await Post("browse", new() { ["browseId"] = TopVideos }, ct)).Take(40)
+            .Select(t => LyricsSource.CleanTitle(t.Title, t.Artist) is { Length: > 0 } n ? t with { Title = n } : t).ToList();
 
-    public async Task<Page> Open(string browseId, CancellationToken ct = default)
+    /// <summary>YouTube's page about music, with its own playlists.</summary>
+    public const string Music = "UC-9-kyTW8ZkZNDHQJ6FgpwQ";
+
+    public async Task<Page> Open(string id, CancellationToken ct = default)
     {
-        var root = await Post("browse", new() { ["browseId"] = browseId }, ct);
+        if (id.StartsWith("VLRD") && !id.StartsWith("VLRDCLAK")) // a mix has no page: it is the list beside a video
+        {
+            var mix = await Post("next", new() { ["playlistId"] = id[2..] }, ct);
+            var songs = ParseTracks(mix);
+            return new(Walk(mix, all: true).Where(x => x.Item1 == "playlist").Select(x => Str(x.Item2, "title")).FirstOrDefault(x => x != null) ?? "Danh sách kết hợp", "YouTube", songs.FirstOrDefault()?.Cover ?? "", songs, []);
+        }
+        var body = new Dictionary<string, object> { ["browseId"] = id };
+        if (id.StartsWith("UC") && id != Music) body["params"] = VideosTab;
+        var root = await Post("browse", body, ct);
         var page = ParsePage(root);
-        // Long playlists arrive a hundred tracks at a time.
+        // Long playlists arrive a hundred videos at a time.
         var token = Continuation(root);
-        for (var i = 0; token != null && i < 20 && browseId.StartsWith("VL"); i++)
+        for (var i = 0; token != null && i < 20 && id.StartsWith("VL"); i++)
         {
             var more = await Post("browse", new() { ["continuation"] = token }, ct);
-            var got = ParseTracks(more);
+            var got = ParseTracks(more).Where(t => page.Tracks.All(x => x.Id != t.Id)).ToList();
             if (got.Count == 0) break;
             page.Tracks.AddRange(got);
             token = Continuation(more);
@@ -96,6 +68,7 @@ public class InnerTube(HttpClient http)
 
     // ---------------------------------------------------------------- reading the answers
 
+    /// <summary>Every video on a page that has a length. Live ones have none, and cannot be sought or mixed.</summary>
     public static List<Track> ParseTracks(JsonElement root)
     {
         var list = new List<Track>();
@@ -104,32 +77,13 @@ public class InnerTube(HttpClient http)
         {
             var t = name switch
             {
-                "musicResponsiveListItemRenderer" => RowTrack(r),
-                "playlistPanelVideoRenderer" => PanelTrack(r),
+                "lockupViewModel" => Lockup(r),
+                "videoRenderer" or "compactVideoRenderer" or "playlistVideoRenderer" or "playlistPanelVideoRenderer" or "gridVideoRenderer" => Video(r),
                 _ => null,
             };
-            if (t != null && seen.Add(t.Id)) list.Add(t);
+            if (t is { Duration: > 0, Title.Length: > 0 } && seen.Add(t.Id)) list.Add(t);
         }
         return list;
-    }
-
-    /// <summary>The songs, then the videos, of an unfiltered search. Rows say what they are in their second column, and those
-    /// under the big card of an artist leave the name out.</summary>
-    public static List<Track> ParseMixed(JsonElement root)
-    {
-        var got = new List<(Track Track, bool Song)>();
-        var owner = Walk(root).Where(x => x.Item1 == "musicCardShelfRenderer")
-            .Where(x => Runs(Path(x.Item2, "title")).Any(run => PageType(Path(run, "navigationEndpoint", "browseEndpoint")) == "MUSIC_PAGE_TYPE_ARTIST"))
-            .Select(x => Text(Path(x.Item2, "title"))).FirstOrDefault() ?? "";
-        foreach (var (name, r) in Walk(root))
-        {
-            if (name != "musicResponsiveListItemRenderer" || Columns(r) is not { Count: > 1 } cols) continue;
-            var what = Runs(cols[1]).Select(x => Str(x, "text")).FirstOrDefault();
-            if (what is not ("Bài hát" or "Video") || RowTrack(r) is not { } t || got.Any(g => g.Track.Id == t.Id)) continue;
-            if (t.Artist.Length == 0) t = t with { Artist = owner };
-            if (t.Artist.Length > 0) got.Add((t, what == "Bài hát"));
-        }
-        return got.OrderByDescending(g => g.Song).Select(g => g.Track).ToList();
     }
 
     public static List<Collection> ParseCollections(JsonElement root)
@@ -138,119 +92,86 @@ public class InnerTube(HttpClient http)
         var seen = new HashSet<string>();
         foreach (var (name, r) in Walk(root))
         {
-            if (name == "musicCardShelfRenderer") // the best match of an unfiltered search
-            {
-                var to = Path(Runs(Path(r, "title")).FirstOrDefault(), "navigationEndpoint", "browseEndpoint");
-                if (Str(to, "browseId") is { } top && KindOf(to, top) is { } k && seen.Add(top)) list.Add(new(top, k, Text(Path(r, "title")), Text(Path(r, "subtitle")), Thumb(r)));
-                continue;
-            }
-            if (name is not ("musicResponsiveListItemRenderer" or "musicTwoRowItemRenderer")) continue;
-            var browse = Path(r, "navigationEndpoint", "browseEndpoint");
-            if (Str(browse, "browseId") is not { } id || KindOf(browse, id) is not { } kind) continue;
-            string title, sub;
-            if (name == "musicTwoRowItemRenderer") (title, sub) = (Text(Path(r, "title")), Text(Path(r, "subtitle")));
-            else { var c = Columns(r); (title, sub) = (c.Count > 0 ? Text(c[0]) : "", c.Count > 1 ? Text(c[1]) : ""); }
-            if (title.Length > 0 && seen.Add(id)) list.Add(new(id, kind, title, sub, Thumb(r)));
+            Collection? c = null;
+            if (name == "channelRenderer" && Str(r, "channelId") is { } ch)
+                c = new(ch, Kind.Artist, Text(Path(r, "title")), Text(Path(r, "videoCountText")) is { Length: > 0 } fans ? fans : Text(Path(r, "subscriberCountText")), Picture(Path(r, "thumbnail")));
+            else if (name == "playlistRenderer" && Str(r, "playlistId") is { } pl)
+                c = new("VL" + pl, Kind.Playlist, Text(Path(r, "title")), Text(Path(r, "shortBylineText")), Picture(r));
+            else if (name == "lockupViewModel" && Str(r, "contentId") is { } id && Str(r, "contentType") is "LOCKUP_CONTENT_TYPE_PLAYLIST" or "LOCKUP_CONTENT_TYPE_ALBUM" or "LOCKUP_CONTENT_TYPE_STATION")
+                c = new("VL" + Str(r, "contentId"), Kind.Playlist, Title(r), string.Join(" · ", Lines(r).Where(x => !x.StartsWith("Xem ")).Take(1).Concat(Badges(r).Where(b => b.Any(char.IsDigit)).Take(1))), Picture(Path(r, "contentImage")));
+            if (c is { Title.Length: > 0 } && seen.Add(c.Id)) list.Add(c);
         }
         return list;
     }
 
     public static Page ParsePage(JsonElement root)
     {
-        string title = "", sub = "", cover = "", by = "";
-        foreach (var (name, r) in Walk(root))
-        {
-            if (name is not ("musicResponsiveHeaderRenderer" or "musicDetailHeaderRenderer" or "musicImmersiveHeaderRenderer" or "musicVisualHeaderRenderer")) continue;
-            title = Text(Path(r, "title"));
-            by = Text(Path(r, "straplineTextOne"));
-            sub = by.Length > 0 ? by : Text(Path(r, "subtitle"));
-            cover = Thumb(r);
-            break;
-        }
-        var album = by.Length > 0;
-        var tracks = ParseTracks(root).Select(t => t with
-        {
-            Artist = t.Artist.Length > 0 ? t.Artist : by,
-            Cover = t.Cover.Length > 0 ? t.Cover : cover,
-            Album = t.Album.Length > 0 || !album ? t.Album : title,
-        }).ToList();
+        var head = Path(root, "header", "pageHeaderRenderer");
+        var info = Path(root, "metadata", "channelMetadataRenderer");
+        var channel = info.ValueKind == JsonValueKind.Object;
+        if (!channel) info = Path(root, "metadata", "playlistMetadataRenderer");
+        var title = Str(info, "title") ?? Str(head, "pageTitle") ?? "";
+        var tracks = ParseTracks(root).Select(t => t.Artist.Length > 0 ? t : t with { Artist = Name(title) }).ToList();
+        var lines = Walk(head, all: true).Where(x => x.Item1 == "metadataParts" && x.Item2.ValueKind == JsonValueKind.Array)
+            .SelectMany(x => x.Item2.EnumerateArray()).Select(Part).Where(x => x.Length > 0).ToList();
+        var sub = channel ? lines.FirstOrDefault(x => x.Contains("đăng ký")) ?? "" : lines.FirstOrDefault()?.Replace("của ", "") ?? "";
+        var cover = channel ? Picture(info) : tracks.FirstOrDefault()?.Cover ?? "";
         return new(title, sub, cover, tracks, ParseCollections(root));
     }
 
-    static Track? RowTrack(JsonElement r)
+    static Track? Lockup(JsonElement r)
     {
-        var id = Str(Path(r, "playlistItemData"), "videoId");
-        if (id == null) return null;
-        var cols = Columns(r);
-        if (cols.Count == 0) return null;
-        string artist = "", album = ""; double len = 0;
-        foreach (var c in cols.Skip(1))
-        foreach (var run in Runs(c))
-        {
-            var text = Str(run, "text") ?? "";
-            var page = PageType(Path(run, "navigationEndpoint", "browseEndpoint"));
-            if (page is "MUSIC_PAGE_TYPE_ARTIST" or "MUSIC_PAGE_TYPE_USER_CHANNEL") artist += (artist.Length > 0 ? ", " : "") + text;
-            else if (page == "MUSIC_PAGE_TYPE_ALBUM") album = text;
-            else if (Fmt.Parse(text) is > 0 and var s) len = s;
-        }
-        // An artist without a page of their own is plain text: the first thing in the second column.
-        if (artist.Length == 0 && cols.Count > 1)
-            artist = Runs(cols[1]).Select(x => Str(x, "text") ?? "").FirstOrDefault(x => x.Trim(' ', '•').Length > 0 && Fmt.Parse(x) == 0 && x is not ("Bài hát" or "Video")) ?? "";
-        if (len == 0 && r.TryGetProperty("fixedColumns", out var fixedCols))
-            foreach (var c in fixedCols.EnumerateArray())
-                len = Math.Max(len, Fmt.Parse(Text(Path(c, "musicResponsiveListItemFixedColumnRenderer", "text"))));
-        return new(id, Text(cols[0]), artist, album, Thumb(r), len);
+        if (Str(r, "contentType") != "LOCKUP_CONTENT_TYPE_VIDEO" || Str(r, "contentId") is not { } id) return null;
+        // On the page of a channel nobody is named, and the first line is how often it was seen.
+        var by = Parts(r).Where(p => Walk(p, all: true).Any(x => x.Item1 == "browseId")).Select(Part).FirstOrDefault()
+            ?? Lines(r).FirstOrDefault(x => !x.Contains("lượt xem") && !x.Contains("trước") && !x.Contains("người xem"))
+            ?? Str(Path(r, "metadata", "lockupMetadataViewModel", "image", "decoratedAvatarViewModel"), "a11yLabel")?.Replace("Chuyển đến kênh ", "") ?? "";
+        return new(id, Title(r), Name(by), "", Still(id), Badges(r).Select(Fmt.Parse).FirstOrDefault(x => x > 0));
     }
 
-    static Track? PanelTrack(JsonElement r)
+    static Track? Video(JsonElement r)
     {
         if (Str(r, "videoId") is not { } id) return null;
-        var by = Text(Path(r, "shortBylineText"));
-        return new(id, Text(Path(r, "title")), by, "", Thumb(r), Fmt.Parse(Text(Path(r, "lengthText"))));
+        var by = Text(Path(r, "ownerText")); if (by.Length == 0) by = Text(Path(r, "shortBylineText")); if (by.Length == 0) by = Text(Path(r, "longBylineText"));
+        return new(id, Text(Path(r, "title")), Name(by), "", Still(id), Fmt.Parse(Text(Path(r, "lengthText"))));
     }
 
-    static Kind? KindOf(JsonElement browse, string id) => PageType(browse) switch
+    /// <summary>The channel's name without what only channels have.</summary>
+    public static string Name(string channel)
     {
-        "MUSIC_PAGE_TYPE_ALBUM" => Kind.Album,
-        "MUSIC_PAGE_TYPE_ARTIST" => Kind.Artist,
-        "MUSIC_PAGE_TYPE_PLAYLIST" => Kind.Playlist,
-        _ => id.StartsWith("VL") ? Kind.Playlist : null,
-    };
+        var n = Dress().Replace(channel, "").Trim();
+        return n.Length > 0 ? n : channel.Trim();
+    }
+    [GeneratedRegex(@"\s+-\s+Topic(?=$|\s+và\s|,)|\s*(?<=\S)VEVO(?=$|\s+và\s|,)|\s+(?:Official(?:\s+(?:Channel|Music))?|Chính Thức)(?=$|\s+và\s|,)", RegexOptions.IgnoreCase)] private static partial Regex Dress();
 
-    static string? PageType(JsonElement browse) =>
-        Str(Path(browse, "browseEndpointContextSupportedConfigs", "browseEndpointContextMusicConfig"), "pageType");
+    /// <summary>A picture every video has, without black bars.</summary>
+    static string Still(string id) => $"https://i.ytimg.com/vi/{id}/mqdefault.jpg";
 
-    static List<JsonElement> Columns(JsonElement r) => r.TryGetProperty("flexColumns", out var f)
-        ? f.EnumerateArray().Select(c => Path(c, "musicResponsiveListItemFlexColumnRenderer", "text")).ToList() : [];
+    static string Title(JsonElement lockup) => Str(Path(lockup, "metadata", "lockupMetadataViewModel", "title"), "content") ?? "";
+    static IEnumerable<JsonElement> Parts(JsonElement lockup) =>
+        Path(lockup, "metadata", "lockupMetadataViewModel", "metadata", "contentMetadataViewModel", "metadataRows") is { ValueKind: JsonValueKind.Array } rows
+            ? rows.EnumerateArray().SelectMany(row => Path(row, "metadataParts") is { ValueKind: JsonValueKind.Array } p ? p.EnumerateArray().ToList() : []) : [];
+    static IEnumerable<string> Lines(JsonElement lockup) => Parts(lockup).Select(Part).Where(x => x.Length > 0);
+    static string Part(JsonElement p) => (Str(Path(p, "text"), "content") ?? Str(Path(p, "avatarStack", "avatarStackViewModel", "text"), "content") ?? "").Trim();
+    static IEnumerable<string> Badges(JsonElement lockup) =>
+        Walk(Path(lockup, "contentImage"), all: true).Where(x => x.Item1 == "thumbnailBadgeViewModel").Select(x => Str(x.Item2, "text") ?? "");
 
-    static IEnumerable<JsonElement> Runs(JsonElement text) =>
-        text.ValueKind == JsonValueKind.Object && text.TryGetProperty("runs", out var r) ? r.EnumerateArray() : [];
+    /// <summary>Two ways of writing a text: in pieces, or as one.</summary>
+    static string Text(JsonElement t) => Str(t, "simpleText") ?? (Path(t, "runs") is { ValueKind: JsonValueKind.Array } runs ? string.Concat(runs.EnumerateArray().Select(r => Str(r, "text"))) : "");
 
-    static string Text(JsonElement text) => string.Concat(Runs(text).Select(r => Str(r, "text")));
-
-    static string Thumb(JsonElement r)
+    static string Picture(JsonElement r)
     {
         foreach (var (name, v) in Walk(r, all: true))
-            if (name == "thumbnails" && v.ValueKind == JsonValueKind.Array && v.GetArrayLength() > 0)
-                return Sized(Str(v[v.GetArrayLength() - 1], "url") ?? "", 544);
+            if (name is "thumbnails" or "sources" && v.ValueKind == JsonValueKind.Array && v.GetArrayLength() > 0 && Str(v[v.GetArrayLength() - 1], "url") is { } url)
+                return url.StartsWith("//") ? "https:" + url : url;
         return "";
-    }
-
-    /// <summary>Google's image addresses carry the size asked for.</summary>
-    public static string Sized(string url, int px)
-    {
-        var i = url.LastIndexOf("=w", StringComparison.Ordinal);
-        return i > 0 && url.Contains("googleusercontent.com") ? $"{url[..i]}=w{px}-h{px}-l90-rj" : url;
     }
 
     static string? Continuation(JsonElement root)
     {
         foreach (var (name, v) in Walk(root, all: true))
-        {
             if (name == "continuationItemRenderer")
                 foreach (var (n, c) in Walk(v, all: true)) if (n == "continuationCommand") return Str(c, "token");
-            if (name == "nextContinuationData") return Str(v, "continuation");
-        }
         return null;
     }
 
@@ -269,7 +190,7 @@ public class InnerTube(HttpClient http)
         if (e.ValueKind == JsonValueKind.Object)
             foreach (var p in e.EnumerateObject())
             {
-                if (all || p.Name.EndsWith("Renderer")) yield return (p.Name, p.Value);
+                if (all || p.Name.EndsWith("Renderer") || p.Name == "lockupViewModel") yield return (p.Name, p.Value);
                 foreach (var x in Walk(p.Value, all)) yield return x;
             }
         else if (e.ValueKind == JsonValueKind.Array)

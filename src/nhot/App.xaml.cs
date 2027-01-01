@@ -49,7 +49,7 @@ public partial class App : Application
         http.DefaultRequestHeaders.UserAgent.ParseAdd("nhot/" + Version);
         var demo = Environment.GetEnvironmentVariable("NHOT_DEMO") is { Length: > 0 };
         IPlayer player = demo ? new Silent() : Page.Player(Browser);
-        engine = new(new Library(DataFolder), player, new InnerTube(http), http) { ColorsOf = ColorsOf };
+        engine = new(new Library(DataFolder), player, new InnerTube(http), http) { ColorsOf = ColorsOf, Suggested = demo ? null : () => Feed.Read(Browser) };
         if (player is Decks p) p.Report += engine.Status; else if (player is Silent s) s.Report += engine.Status;
 
         updates = new(Github(), Repo, new(Version));
@@ -60,7 +60,7 @@ public partial class App : Application
         bar.OpenCard += () => pop.Toggle(bar.Anchor, "");
         bar.OpenPanel += () => pop.Toggle(bar.Anchor, "menu");
         tray = new(() => pop.Toggle(null, "menu"), () => WebWindow.Possible, () => Current.Shutdown());
-        app.Home = () => bar.Anchor; app.Tint = pop.Tint = () => bar.Tint; pop.Art = () => bar.Art;
+        app.Home = () => bar.Anchor; app.Tint = pop.Tint = () => bar.Tint; app.Art = pop.Art = () => bar.Art;
         bar.Themed += tray.Dress;
         engine.Shell += Shell;
         engine.Changed += () => { bar.Draw(); tray.Text(engine.Track is { } t ? t.Title + "\n" + t.Artist : "nhot"); };
@@ -103,17 +103,25 @@ public partial class App : Application
     /// <summary>What the UI asks of the computer.</summary>
     Task<object>? Answer(string a) => a == "system" ? machine.Describe() : null;
 
+    /// <summary>The card itself becomes the large window. From the panel, the window grows out of the button.</summary>
+    async void Larger(string view, Win32.Rect? button)
+    {
+        if (app.IsVisible) { pop.Leave(); app.Open(view); return; }
+        if (await pop.Lift() is var (at, picture)) { app.Open(view, at, picture); pop.Hide(); }
+        else { pop.Leave(); app.Open(view, button); }
+    }
+
     void Shell(string a, JsonElement m)
     {
         string S(string k) => m.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString()! : "";
         int N(string k = "v") => m.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.Number ? (int)v.GetDouble() : 0;
         switch (a)
         {
-            case "openApp": case "settings": var button = pop.On(m) ?? bar.Anchor; pop.Leave(); app.Open(a == "settings" ? "settings" : S("view"), button); break;
+            case "openApp": case "settings": Larger(a == "settings" ? "settings" : S("view"), pop.On(m) ?? bar.Anchor); break;
             case "closeApp": app.Away(bar.Anchor); break;
             case "minimize": app.WindowState = WindowState.Minimized; break;
             case "maximize": app.WindowState = app.WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized; break;
-            case "resize": Win32.StartResize(app.Handle, S("edge")); break;
+            case "resize": if (app.WindowState == WindowState.Normal) Win32.StartResize(app.Handle, S("edge")); break;
             case "hide": pop.Leave(); break;
             case "popSize": pop.Fit(N("w"), N()); break;
             case "login": SignIn(); break;
@@ -164,7 +172,7 @@ public partial class App : Application
         pop.Hide();
         var view = new Microsoft.Web.WebView2.Wpf.WebView2();
         var before = engine.SignedIn == true; bool? now = null;
-        var w = signing = new Window { Title = "Đăng nhập YouTube Music", Width = 480, Height = 700, MinWidth = 400, MinHeight = 480, Content = view, WindowStartupLocation = WindowStartupLocation.CenterScreen, ShowInTaskbar = true };
+        var w = signing = new Window { Title = "Đăng nhập YouTube", Width = 480, Height = 700, MinWidth = 400, MinHeight = 480, Content = view, WindowStartupLocation = WindowStartupLocation.CenterScreen, ShowInTaskbar = true };
         view.DefaultBackgroundColor = System.Drawing.Color.FromArgb(0x20, 0x20, 0x22); w.SourceInitialized += (_, _) => Win32.Dark(new System.Windows.Interop.WindowInteropHelper(w).Handle);
         w.Closed += (_, _) => { signing = null; view.Dispose(); if (now is { } yes) engine.Account(yes); };
         w.Show(); w.Activate();
@@ -175,13 +183,13 @@ public partial class App : Application
             core.IsMuted = true;
             core.NavigationCompleted += async (_, _) =>
             {
-                if (signing != w || !core.Source.StartsWith("https://music.youtube.com/")) return;
+                if (signing != w || !core.Source.StartsWith("https://www.youtube.com/")) return;
                 var said = await core.ExecuteScriptAsync("window.ytcfg && ytcfg.get ? !!ytcfg.get('LOGGED_IN') : null");
                 if (said is "true" or "false") now = said == "true";
                 // Just signed in: done. Whoever was signed in already came to change something, and closes it when ready.
-                if (now == true && !before && signing == w) { w.Close(); engine.Show(new("check", "#2C8F5B", "Đã đăng nhập", "YouTube Music dùng tài khoản của bạn") { App = "nhot" }, true); }
+                if (now == true && !before && signing == w) { w.Close(); engine.Show(new("check", "#2C8F5B", "Đã đăng nhập", "Nhạc trong nhot dùng tài khoản của bạn") { App = "nhot" }, true); }
             };
-            core.Navigate(before ? "https://music.youtube.com/" : "https://accounts.google.com/ServiceLogin?service=youtube&continue=" + Uri.EscapeDataString("https://www.youtube.com/signin?action_handle_signin=true&app=desktop&next=" + Uri.EscapeDataString("https://music.youtube.com/")));
+            core.Navigate(before ? "https://www.youtube.com/" : "https://accounts.google.com/ServiceLogin?service=youtube&continue=" + Uri.EscapeDataString("https://www.youtube.com/signin?action_handle_signin=true&app=desktop&next=" + Uri.EscapeDataString("https://www.youtube.com/")));
         }
         catch (Exception e) when (e is WebView2RuntimeNotFoundException or InvalidOperationException or System.Runtime.InteropServices.COMException) { Log(e); if (signing == w) w.Close(); }
     }

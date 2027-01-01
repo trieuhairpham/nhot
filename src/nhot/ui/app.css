@@ -332,3 +332,20 @@ body.app:has(#app.light) #md .pan{--pbg:#ffffffcc;--pin:#14191B;--pl:#0f1c2217;-
 #sd{background:linear-gradient(#1a1a1c47,#18181a73 40%,#131314b3)}.light #sd{background:linear-gradient(#ffffff66,#ffffff8c 40%,#f7f8f9c7)}
 /* these lie over words: dense enough to be read wherever the blur does not reach */
 #ctx,#toast{background:#26262ae0}body:has(#app.light) #ctx{background:#ffffffeb}body.app #md .pan{--pbg:#26262ae0}body.app:has(#app.light) #md .pan{--pbg:#ffffffeb}#sp{background:#1b1b1fb8}.light #sp{background:#ffffffc7}
+/* the panel is as tall as the screen: what its boxes leave free is the same frosted ground */
+body.pop.tall{background:#1b1b1f fixed}body.pop.glass.tall{background:linear-gradient(#16161a73,#16161a40) fixed}
+body.tall #pop .pan{--pbg:transparent}
+/* on the body "glass" only says that Windows blurs: a filter here would hold what is fixed, and give the page a scrollbar */
+body.glass{-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
+/* small windows, and very wide ones */
+@media(max-width:740px){#hd .pl{width:fit-content;margin:0 auto}#hd .pl .nm{max-width:130px}
+#mb{background:#2a2a2eb3;color:#fff;opacity:1;top:58px;width:30px;height:30px}.light #mb{background:#ffffffd9;color:#14191B}
+#sr{padding-top:46px}#app:not(.home) #sr:not([hidden])~#ct{padding-top:0}}
+@media(min-width:560px) and (max-width:740px){#hd .pl{left:128px}#hd .pl .nm{display:block}}
+@media(max-width:559px){#hd:has([data-a=back]) .sb{display:none}}
+@media(min-width:1500px){#app:not(.home) .set{margin-inline:auto}}
+@media(min-width:1800px){#app:not(.home) #ct,#sr{max-width:1640px;margin-inline:auto}}
+/* no scrollbar takes room: #bar stands in for all of them while something scrolls */
+*,#mn,.sh{scrollbar-width:none}*::-webkit-scrollbar,body.pop::-webkit-scrollbar{display:none}body.pop #tool .pan{overflow:visible}
+#bar{position:fixed;z-index:60;width:5px;border-radius:3px;background:#ffffff8c;opacity:0;pointer-events:none;transition:opacity .3s}#bar.on{opacity:1;pointer-events:auto}#bar::before{content:"";position:absolute;inset:0 -4px}
+body:has(#app.light) #bar{background:#0f1c2280}

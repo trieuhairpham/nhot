@@ -30,6 +30,7 @@ static class Demo
     {
         var step = Environment.GetEnvironmentVariable("NHOT_DEMO");
         if (step == "idle") return;
+        if (step == "searchbox") { async void Go() { await Task.Delay(2500); pop.Toggle(bar.Anchor, ""); await Task.Delay(2500); pop.Leave(); } Go(); return; }
         if (step == "volume")
         {
             async void Go()
@@ -39,15 +40,17 @@ static class Demo
             }
             Go();
         }
-        if (step == "open")
+        if (step is "open" or "openidle")
         {
             async void Go()
             {
-                var m = bar.Anchor ?? default; var me = new Win32.Rect { Left = m.Left + 60, Right = m.Left + 98, Top = m.Top - 130, Bottom = m.Top - 92 };
-                await Task.Delay(3000); app.Open("", me);
+                var m = bar.Anchor ?? default; var me = new Win32.Rect { Left = m.Left - 20, Right = m.Left + 372, Top = m.Top - 184, Bottom = m.Top - 8 };
+                static System.Windows.Media.Imaging.BitmapImage? Shot(string k) => Environment.GetEnvironmentVariable(k) is { } f ? new(new(f)) : null;
+                app.last = Shot("NHOT_LARGE");
+                await Task.Delay(3000); app.Open("", me, Shot("NHOT_SMALL"));
                 await Task.Delay(3000); app.Away(bar.Anchor);
             }
-            e.Do("play", new { track = new Track("demo", "Bài thử", "Nghệ sĩ thử", "", "", 200) }); Go(); return;
+            if (step == "open") e.Do("play", new { track = new Track("demo", "Bài thử", "Nghệ sĩ thử", "", "", 200) }); Go(); return;
         }
         e.Do("play", new { track = new Track("demo", "Một Bài Hát Có Cái Tên Khá Dài Để Thử Chữ Trôi", "Nghệ sĩ thử", "", Environment.GetEnvironmentVariable("NHOT_COVER") ?? "", 200) });
         e.Do("seek", new { v = 30 });
@@ -74,6 +77,8 @@ static class Demo
             Go();
         }
         if (step == "paused") { var o = new Outside("Chrome", "Nghe như tình yêu - MCK remixx prod. By K", "MCK // Nger", "", 3, 180, true); e.Do("toggle"); e.Outside(o); e.Outside(o with { Playing = false }); }
+        if (step == "next") { async void Go() { await Task.Delay(3000); e.Do("play", new { track = new Track("demo2", "Bài khác", "Ca sĩ khác", "", Environment.GetEnvironmentVariable("NHOT_COVER2") ?? "", 200) }); e.Flush(); } Go(); }
+        if (step == "size") { async void Go() { await Task.Delay(1500); app.Open(""); await Task.Delay(6000); app.WindowState = System.Windows.WindowState.Maximized; await Task.Delay(2000); app.WindowState = System.Windows.WindowState.Normal; } Go(); var t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(3500) }; t.Tick += (_, _) => { t.Stop(); Win32.StartResize(app.Handle, "se"); }; t.Start(); }
         if (step == "disc") e.Do("set", new { k = "barDisc", v = true });
         if (step == "focus") { e.Do("focus", new { v = 25 }); e.Show(new("message", "#8A4FB0", "Minh", "hi", Message: true) { App = "Zalo" }); }
     }

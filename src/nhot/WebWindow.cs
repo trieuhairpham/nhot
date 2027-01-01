@@ -36,14 +36,15 @@ sealed class WebWindow : Window
         (this.mode, this.engine, this.environment, this.answer) = (mode, engine, environment, answer);
         var small = mode == "pop";
         Title = "nhot"; WindowStyle = WindowStyle.None; Background = plain = new SolidColorBrush(Color.FromRgb(0x20, 0x20, 0x22)); Content = view;
-        ResizeMode = small ? ResizeMode.NoResize : ResizeMode.CanMinimize;
+        ResizeMode = small ? ResizeMode.NoResize : ResizeMode.CanResize;
         ShowInTaskbar = !small; Topmost = small;
         (Width, Height) = small ? (324, 300) : (1120, 740);
-        if (!small) { MinWidth = 420; MinHeight = 480; WindowStartupLocation = WindowStartupLocation.CenterScreen; MaxHeight = SystemParameters.MaximizedPrimaryScreenHeight - 14; }
+        if (!small) { MinWidth = 420; MinHeight = 480; WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            SizeChanged += (_, _) => Zoom(Math.Round(Math.Clamp(Math.Min(ActualWidth / 1760, ActualHeight / 960), 1, 2) / 0.05) * 0.05); }
         view.DefaultBackgroundColor = System.Drawing.Color.FromArgb(0x20, 0x20, 0x22);
-        SourceInitialized += (_, _) => { Win32.Round(Handle); if (small) Win32.ToolWindow(Handle, false); Frost(); };
+        SourceInitialized += (_, _) => { Win32.Round(Handle); if (small) Win32.ToolWindow(Handle, false); else HwndSource.FromHwnd(Handle)!.AddHook((nint h, int m, nint w, nint l, ref bool done) => { if (m == 0x232) Keep(); return Win32.Frameless(h, m, w, l, MinWidth, MinHeight, ref done); }); Frost(); };
         Closing += (_, e) => { if (Application.Current != null && !Application.Current.Dispatcher.HasShutdownStarted) { e.Cancel = true; if (small) Hide(); else Away(Home?.Invoke()); } };
-        IsVisibleChanged += (_, _) => { if (!IsVisible) { hiddenAt = DateTime.UtcNow; if (small) { held = aside = false; flight?.Drop(); } } };
+        IsVisibleChanged += (_, _) => { if (!IsVisible) { hiddenAt = DateTime.UtcNow; if (small) { held = aside = false; if (!sinking) flight?.Drop(); } } };
         if (small) DpiChanged += (_, _) => Dispatcher.BeginInvoke(() => { if (IsVisible) Place(); }); // Windows resizes it when it crosses to a monitor with another scale
         if (small) Deactivated += (_, _) => { if (!Demo.On && Workshop.Ui == null) Leave(); }; // while it is being worked on it stays
     }
@@ -55,27 +56,55 @@ sealed class WebWindow : Window
         HwndSource.FromHwnd(Handle)!.CompositionTarget!.BackgroundColor = Colors.Transparent;
     }
 
+    /// <summary>How large the page is drawn: larger in a large window, smaller where the panel would not fit.</summary>
+    double zoom = 1;
+    void Zoom(double z) { if (Math.Abs(z - zoom) < 0.005) return; zoom = z; view.ZoomFactor = z; }
+
+    /// <summary>The first time it takes its size from the monitor. Later it keeps what it was given.</summary>
+    void Suit(Win32.Rect at)
+    {
+        if (suited) return;
+        suited = true; var (m, k) = Win32.ScreenAt(at); double w = m.Width / k, h = m.Height / k;
+        var (mine, tall) = engine.Settings is { AppWidth: > 0, AppHeight: > 0 } had ? (had.AppWidth, had.AppHeight) : (Math.Clamp(w * 0.58, 1120, 1760), Math.Clamp((h - 48) * 0.72, 740, 1160));
+        Width = Math.Max(MinWidth, Math.Min(mine, w - 40)); Height = Math.Max(MinHeight, Math.Min(tall, h - 90));
+    }
+    bool suited;
+    /// <summary>It was moved or resized by hand: the size is for the next start too.</summary>
+    void Keep()
+    {
+        if (WindowState != WindowState.Normal || Math.Abs(Width - engine.Settings.AppWidth) + Math.Abs(Height - engine.Settings.AppHeight) < 1) return;
+        engine.Do("set", new { k = "appWidth", v = Width }); engine.Do("set", new { k = "appHeight", v = Height });
+    }
+
     /// <summary>Where the window sinks back to: the bar.</summary>
     public Func<Win32.Rect?>? Home;
     /// <summary>The colours of the song, for while there is no picture of the page.</summary>
     public Func<Brush>? Tint;
-    Flight? flight; BitmapSource? last;
+    Flight? flight; internal BitmapSource? last;
     bool Flies => SystemParameters.ClientAreaAnimation;
 
     /// <summary>Part of this window, in the page's own measure, as a place on the screen.</summary>
     public Win32.Rect? On(JsonElement m)
     {
         if (!IsVisible || !m.TryGetProperty("r", out var r) || r.ValueKind != JsonValueKind.Array || r.GetArrayLength() != 4 || !Win32.GetWindowRect(Handle, out var me)) return null;
-        var k = Win32.Scale(Handle); int N(int i) => (int)(r[i].GetDouble() * k);
+        var k = Win32.Scale(Handle) * zoom; int N(int i) => (int)(r[i].GetDouble() * k);
         return new() { Left = me.Left + N(0), Top = me.Top + N(1), Right = me.Left + N(0) + N(2), Bottom = me.Top + N(1) + N(3) };
     }
 
-    /// <summary>Grows out of the button that was pressed to the middle of that monitor.</summary>
-    public void Open(string place, Win32.Rect? button)
+    /// <summary>The card as it stands there, for the large window to grow out of. Null when it is the panel that is open.</summary>
+    public async Task<(Win32.Rect, BitmapSource)?> Lift()
+    {
+        if (!IsVisible || !Flies || edge || coming || held || aside || flight is { Busy: true }) return null;
+        last = null; await Task.WhenAny(Photograph(), Task.Delay(180));
+        return last is { } p && IsVisible && Win32.GetWindowRect(Handle, out var me) ? (me, p) : null;
+    }
+
+    /// <summary>Grows out of the button that was pressed, or out of the whole card, to the middle of that monitor.</summary>
+    public void Open(string place, Win32.Rect? button, BitmapSource? before = null)
     {
         if (flight is { Busy: true }) return;
         if (IsVisible || button is not { } from || !Flies) { Open(place); return; }
-        var (m, k) = Win32.ScreenAt(from);
+        Suit(from); var (m, k) = Win32.ScreenAt(from);
         var w = (int)Math.Min(Width * k, m.Width - 40 * k); var h = (int)Math.Min(Height * k, m.Height - 90 * k);
         var x = (m.Left + m.Right - w) / 2; var y = m.Top + (int)((m.Height - 48 * k - h) / 2);
         var to = new Win32.Rect { Left = x, Top = y, Right = x + w, Bottom = y + h };
@@ -84,7 +113,7 @@ sealed class WebWindow : Window
         ShowActivated = false; Win32.SetWindowPos(Handle, 0, -30000, -30000, w, h, Win32.NoActivate | Win32.NoZOrder); Show(); ShowActivated = true;
         Win32.SetWindowPos(Handle, 0, -30000, -30000, w, h, Win32.NoActivate | Win32.NoZOrder); Begin();
         if (place.Length > 0) Post(new { t = "show", view = place });
-        (flight ??= new()).Fly(from, to, k, new(330, 0.85, Tint?.Invoke() ?? plain) { Picture = last, Logo = true, RoundFrom = Math.Min(from.Width, from.Height) / k / 2, Wait = heard ? 0.5 : 2, Fade = 0.14 }, () =>
+        (flight ??= new()).Fly(from, to, k, new(185, 1, Tint?.Invoke() ?? plain) { Picture = last, Before = before, Logo = before == null, Seen = p => Math.Clamp((p - 0.12) / 0.4, 0, 1), RoundFrom = before != null ? 10 : Math.Min(from.Width, from.Height) / k / 2, Wait = heard ? 0.5 : 2, Fade = 0.14 }, () =>
         {
             void Put() => Win32.SetWindowPos(Handle, 0, x, y, w, h, Win32.NoActivate | Win32.NoZOrder);
             Put(); Put(); // twice: the first may bring it to a monitor with another scale
@@ -102,12 +131,20 @@ sealed class WebWindow : Window
         if (!IsVisible) return;
         var whole = WindowState == WindowState.Maximized;
         var k = Win32.ScreenAt(from).Scale;
+        if (Art?.Invoke() == null)
+        {
+            // Nothing plays: it becomes the round button.
+            (flight ??= new()).Fly(from, Button(to, k), k, new(225, 1, plain) { Picture = last, Logo = true, RoundTo = 20, Fade = 0.1, Seen = p => Math.Clamp((0.85 - p) / 0.3, 0, 1) }, () => { });
+            Hide(); if (whole) WindowState = WindowState.Normal; return;
+        }
         // It gets dark as it sinks, and the last of it goes down behind the taskbar.
-        (flight ??= new()).Fly(from, to, k, new(200, 1, Tint?.Invoke() ?? plain) { Picture = last, RoundTo = Math.Min(to.Width, to.Height) / k / 2, Floor = to.Top, Fade = 0.06,
+        (flight ??= new()).Fly(from, to, k, new(225, 1, Tint?.Invoke() ?? plain) { Picture = last, RoundTo = Math.Min(to.Width, to.Height) / k / 2, Floor = to.Top, Fade = 0.06,
             Seen = p => Math.Clamp((0.94 - p) / 0.3, 0, 1), Solid = p => Math.Clamp((1.05 - p) / 0.4, 0, 1) }, () => { });
         Hide(); if (whole) WindowState = WindowState.Normal;
     }
     bool closing;
+    /// <summary>The round button, which stands at the right end of the place for the bar.</summary>
+    static Win32.Rect Button(Win32.Rect on, double k) { var side = (int)Math.Min(40 * k, on.Height); return new() { Left = on.Right - side, Right = on.Right, Top = on.Bottom - side, Bottom = on.Bottom }; }
 
     async Task Photograph()
     {
@@ -122,6 +159,7 @@ sealed class WebWindow : Window
 
     public void Open(string place)
     {
+        if (!IsVisible && Home?.Invoke() is { } near) Suit(near);
         Show(); if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
         Activate(); Begin();
         if (place.Length > 0) Post(new { t = "show", view = place });
@@ -149,18 +187,21 @@ sealed class WebWindow : Window
             if (main != 0 && Win32.GetWindowRect(main, out var t)) over = new() { Left = t.Right - 400, Right = t.Right - 12, Top = t.Top, Bottom = t.Bottom };
         }
         anchor = over ?? new() { Left = (int)SystemParameters.WorkArea.Right - 400, Right = (int)SystemParameters.WorkArea.Right, Top = (int)SystemParameters.WorkArea.Bottom, Bottom = (int)SystemParameters.PrimaryScreenHeight };
+        var (m, k) = Win32.ScreenAt(anchor); var high = (anchor.Top - m.Top) / k - 16;
+        // On a low screen all of the panel is drawn smaller, down to what can still be read. On a large one it grows.
+        Zoom(edge && high < 800 ? Math.Max(0.82, high / 800) : Math.Clamp(Math.Min(high / 1040, (m.Width / k - 16) / 650), 1, 1.25)); wide = (m.Width / k - 16) / zoom;
         if ((heard || Demo.On) && Flies) { Grow(tool); return; }
         rise = SystemParameters.ClientAreaAnimation ? 26 : 0; speed = 0;
         Place(); Show(); Place(); Activate(); // there before it is seen: it may have been on the other monitor last
         if (rise > 0) { frame = default; CompositionTarget.Rendering -= Rise; CompositionTarget.Rendering += Rise; } Win32.SetForegroundWindow(Handle); view.Focus();
         Begin();
-        Post(new { t = "show", tool });
+        Post(new { t = "show", tool, wide });
     }
 
     public void Fit(int width, int height)
     {
         if (width < 200 || height < 40) return;
-        (Width, Height) = (width, height);
+        (Width, Height) = (width * zoom, height * zoom);
         if (key != null) { sizes[key] = height; if (coming) Launch(); }
         if (held) Turn(); else if (!aside) Place();
     }
@@ -169,6 +210,8 @@ sealed class WebWindow : Window
 
     /// <summary>How tall each of them was last.</summary>
     readonly Dictionary<string, int> sizes = [];
+    /// <summary>The room there is from side to side, in the page's own measure.</summary>
+    double wide;
     string? key; bool coming, held, aside;
     /// <summary>The cover, as the bar shows it.</summary>
     public Func<Brush?>? Art;
@@ -176,8 +219,8 @@ sealed class WebWindow : Window
     async void Grow(string tool)
     {
         key = tool == "" ? "card" : tool; coming = true;
-        (Width, Height) = (tool == "" ? 392 : 324, sizes.GetValueOrDefault(key, 176));
-        Post(new { t = "show", tool, grow = true });
+        (Width, Height) = ((tool == "" ? 392 : 324) * zoom, sizes.GetValueOrDefault(key, 176) * zoom);
+        Post(new { t = "show", tool, wide, grow = true });
         if (sizes.ContainsKey(key)) { Launch(); return; }
         await Task.Delay(500); // the page has not been measured yet: it says how tall it is
         if (coming) Launch();
@@ -189,8 +232,11 @@ sealed class WebWindow : Window
         var (to, k) = Spot(); var card = key == "card";
         int w = (int)(to.Width * 0.55), h = (int)(to.Height * 0.55), mid = Math.Clamp((anchor.Left + anchor.Right) / 2, to.Left + w / 2, to.Right - w / 2), low = to.Bottom + (int)(to.Height * 0.3);
         var from = card ? new Win32.Rect { Left = mid - w / 2, Right = mid - w / 2 + w, Top = low - h, Bottom = low } : new() { Left = to.Left, Right = to.Right, Top = to.Top + (int)(14 * k), Bottom = to.Bottom + (int)(14 * k) };
-        (flight ??= new()).Fly(from, to, k, card
-            ? new(210, 0.76, Tint?.Invoke() ?? plain) { Art = Art?.Invoke(), Floor = anchor.Top, Wait = 0.4, Solid = p => Math.Clamp(p / 0.2, 0, 1) }
+        // Nothing plays: the search box comes out of the round button itself.
+        var art = Art?.Invoke(); button = card && art == null;
+        if (button) from = Button(anchor, k);
+        (flight ??= new()).Fly(from, to, k, button ? new(200, 0.84, plain) { Wait = 0.4, RoundFrom = 20, RoundTo = 22, Solid = p => Math.Clamp(p / 0.12, 0, 1) } : card
+            ? new(210, 0.72, Tint?.Invoke() ?? plain) { Art = art, Floor = anchor.Top, Wait = 0.4, Solid = p => Math.Clamp(p / 0.2, 0, 1) }
             : new(380, 1, plain) { Wait = 0.4, Solid = p => Math.Clamp(p / 0.7, 0, 1) }, () =>
         {
             Win32.Still(Handle); // Windows would fade it in once more
@@ -206,7 +252,7 @@ sealed class WebWindow : Window
         last = null; await Task.WhenAny(Photograph(), Task.Delay(200));
         if (last == null || !IsVisible || flight is { Busy: true } || !Win32.GetWindowRect(Handle, out var me)) return false;
         var (m, k) = Win32.ScreenAt(anchor);
-        var area = new Win32.Rect { Left = Math.Max(m.Left, me.Right - (int)(980 * k)), Top = m.Top, Right = Math.Min(m.Right, me.Right + (int)(330 * k)), Bottom = anchor.Top };
+        var area = new Win32.Rect { Left = Math.Max(m.Left, me.Right - (int)(980 * k * zoom)), Top = m.Top, Right = Math.Min(m.Right, me.Right + (int)(330 * k)), Bottom = anchor.Top };
         (flight ??= new()).Cover(me, area.Around(me), k, new(1, 1, plain) { Picture = last, Stretched = false, Seen = _ => 1 });
         key = null; held = true; await Task.Delay(25);
         return true;
@@ -234,6 +280,7 @@ sealed class WebWindow : Window
     {
         if (!IsVisible || leaving) return;
         if (!Flies || aside || held) { Hide(); return; }
+        if (key == "card" && flight is not { Busy: true }) { Back(); return; }
         leaving = true; var since = System.Diagnostics.Stopwatch.StartNew(); hiddenAt = DateTime.UtcNow;
         void Step(object? _, EventArgs e)
         {
@@ -243,7 +290,28 @@ sealed class WebWindow : Window
         }
         CompositionTarget.Rendering += Step;
     }
-    bool leaving;
+    bool leaving, button, sinking;
+    /// <summary>Hidden, while its shape is still on its way out.</summary>
+    void Sink() { sinking = true; Hide(); sinking = false; }
+
+    /// <summary>The search box goes back into the round button it came out of. The card gets flat and goes down behind the taskbar, into the bar.</summary>
+    async void Back()
+    {
+        leaving = true; hiddenAt = DateTime.UtcNow; last = null;
+        try { await Task.WhenAny(Photograph(), Task.Delay(90)); } finally { leaving = false; }
+        if (!IsVisible) return;
+        if (!Win32.GetWindowRect(Handle, out var me)) { Hide(); return; }
+        var k = Win32.ScreenAt(anchor).Scale; hiddenAt = DateTime.UtcNow;
+        if (!button)
+        {
+            int w = (int)(me.Width * 0.72), h = (int)(me.Height * 0.2), mid = (me.Left + me.Right) / 2, low = me.Bottom + (int)(40 * k);
+            (flight ??= new()).Fly(me, new() { Left = mid - w / 2, Right = mid - w / 2 + w, Top = low - h, Bottom = low }, k, new(1, 1, Tint?.Invoke() ?? plain) { Picture = last, Lasts = 0.28, Floor = anchor.Top, Fade = 0.03,
+                RoundFrom = 10, RoundTo = 14, Seen = p => Math.Clamp(1.15 - p, 0, 1), Solid = p => Math.Clamp((1 - p) / 0.45, 0, 1) }, () => { });
+            Sink(); return;
+        }
+        (flight ??= new()).Fly(me, Button(anchor, k), k, new(420, 1, plain) { Picture = last, RoundFrom = 22, RoundTo = 20, Fade = 0.06, Seen = p => Math.Clamp(1 - p / 0.4, 0, 1), Solid = p => Math.Clamp((1.05 - p) / 0.25, 0, 1) }, () => { });
+        Sink();
+    }
 
     /// <summary>Loads the page far off the screen and hides again.</summary>
     public void Warm()
@@ -257,7 +325,8 @@ sealed class WebWindow : Window
     {
         var (m, k) = Win32.ScreenAt(anchor); // not where this window is: it comes from wherever it was last
         var room = Math.Max((int)(56 * k), anchor.Top - m.Top - (int)(16 * k));
-        var h = Math.Min((int)(Height * k), room); var w = (int)(Width * k);
+        var h = edge ? room : Math.Min((int)(Height * k), room); // the panel takes the whole height, whatever it holds
+        var w = Math.Min((int)(Width * k), m.Width - (int)(16 * k));
         var x = Math.Clamp((anchor.Left + anchor.Right - w) / 2, m.Left + 8, Math.Max(m.Left + 8, m.Right - w - (edge ? 0 : 12)));
         var y = anchor.Top - h - (int)(8 * k) + (int)Math.Round(rise * k);
         return (new() { Left = x, Top = y, Right = x + w, Bottom = y + h }, k);

@@ -206,14 +206,14 @@ public class Engine
         Touch();
     }
 
-    /// <summary>Is an account signed in on YouTube Music's page? Null until a page has said so.</summary>
+    /// <summary>Is an account signed in on YouTube's page? Null until a page has said so.</summary>
     public bool? SignedIn { get; private set; }
     bool adsAnyway, offered;
 
     /// <summary>Somebody signed in or out: a page opened before that does not know.</summary>
     public void Account(bool signedIn)
     {
-        SignedIn = signedIn; adsAnyway = false; Touch();
+        SignedIn = signedIn; adsAnyway = false; feed = null; Touch();
         if (!loaded) return;
         var at = Position;
         if (Playing || Loading) { Start(0, at); return; }
@@ -276,14 +276,14 @@ public class Engine
     bool Echo(Outside o) => loaded && (Playing || Loading) && Queue.Current is { } t
         && (Ad || Loading || o.Title.Contains(t.Title, StringComparison.OrdinalIgnoreCase) || t.Title.Contains(o.Title, StringComparison.OrdinalIgnoreCase) || Math.Abs(o.Duration - Duration) < 2 && Math.Abs(o.Position - Position) < 5);
 
-    static readonly HashSet<string> Sites = new(StringComparer.OrdinalIgnoreCase) { "Facebook", "Facebook Watch", "Messenger", "Instagram", "Threads", "TikTok", "YouTube", "YouTube Music", "X", "Twitter", "Zalo", "Netflix", "Twitch", "Reddit", "Telegram", "Discord", "Google", "Google Chrome", "Microsoft Edge" };
+    static readonly HashSet<string> Bare = new(StringComparer.OrdinalIgnoreCase) { "Facebook", "Facebook Watch", "Messenger", "Instagram", "Threads", "TikTok", "YouTube", "YouTube Music", "X", "Twitter", "Zalo", "Netflix", "Twitch", "Reddit", "Telegram", "Discord", "Google", "Google Chrome", "Microsoft Edge" };
     /// <summary>A video is over but its page lies open: the browser goes on reporting the page, with no more than the name of the site.</summary>
     static bool Leftover(Outside o)
     {
         if (o.Playing || o.Artist.Trim().Length > 0) return false;
         var title = o.Title.Trim();
         if (title.StartsWith('(') && title.IndexOf(')') is > 1 and < 6 and var end) title = title[(end + 1)..].Trim(); // "(3) Facebook"
-        return Sites.Contains(title) || title.Equals(o.App, StringComparison.OrdinalIgnoreCase) || o.Duration <= 0 && o.Cover.Length == 0;
+        return Bare.Contains(title) || title.Equals(o.App, StringComparison.OrdinalIgnoreCase) || o.Duration <= 0 && o.Cover.Length == 0;
     }
     DateTime? leftSince;
 
@@ -293,6 +293,14 @@ public class Engine
         // A few seconds of grace: it may only be paused, or between two videos.
         if (o != null && Leftover(o)) { leftSince ??= now(); if (now() - leftSince >= TimeSpan.FromSeconds(5)) o = null; }
         else leftSince = null;
+        if (o != null) o = Sites.Dress(o);
+        // Another app takes a moment to say that it went where it was sent: until then it still gives the old place.
+        if (o != null && sought is { } g)
+        {
+            var due = g.To + (o.Playing ? (now() - g.When).TotalSeconds : 0);
+            if (o.App != g.App || o.Title != g.Title || now() - g.When > TimeSpan.FromSeconds(3) || Math.Abs(o.Position - due) < 2) sought = null;
+            else o = o with { Position = due };
+        }
         // Somebody pressed play in a browser or another app: that is what they want to hear now.
         if (o is { Playing: true } && !(Out is { Playing: true } was && was.App == o.App) && (Playing || Loading)) { player.Pause(); Playing = Loading = false; Touch(); }
         if (o?.Title != Out?.Title || o?.Playing != Out?.Playing || o?.Cover != Out?.Cover || o?.Duration != Out?.Duration || Math.Abs((o?.Position ?? 0) - (Out?.Position ?? 0)) > 3) Touch();
@@ -301,6 +309,8 @@ public class Engine
         else if (elsewhere && o.App != Out?.App) elsewhere = order.IndexOf(o.App) is >= 0 and var at && (order.IndexOf("") is var own && (own < 0 || at < own)); // the one on show is closed: back to the one before it
         Out = o;
     }
+
+    (string App, string Title, double To, DateTime When)? sought;
 
     int refilling;
     List<Track> top = []; DateTime topAt;
@@ -448,7 +458,7 @@ public class Engine
                 else if (Queue.Current != null) { Queue.Back(); Start(); }
                 break;
             case "seek":
-                if (External) Apps?.Seek(N());
+                if (External) { Apps?.Seek(N()); sought = (Out!.App, Out.Title, N(), now()); Out = Out with { Position = N() }; Touch(); }
                 else if (loaded) { Position = N(); player.Seek(Position); }
                 else Position = N();
                 break;
@@ -487,13 +497,13 @@ public class Engine
 
             case "search":
                 answer = S("kind") is "songs" or "" ? await Ask(() => tube.Songs(S("q")))
-                    : await Ask(() => tube.Collections(S("q"), S("kind") switch { "albums" => Kind.Album, "artists" => Kind.Artist, _ => Kind.Playlist })); break;
+                    : await Ask(() => tube.Collections(S("kind") == "albums" ? S("q") + " album" : S("q"), S("kind") switch { "artists" => Kind.Artist, _ => Kind.Playlist })); break;
             case "top":
                 if (top.Count == 0 || now() - topAt > TimeSpan.FromHours(1))
                     try { if (await tube.Top() is { Count: > 0 } fresh) (top, topAt) = (fresh, now()); }
                     catch (Exception) { /* yesterday's chart is better than none */ }
                 answer = top; break;
-            case "open": answer = await Ask(() => tube.Open(S("id"))); break;
+            case "open": answer = await Ask(() => S("id") == "home" ? Home() : tube.Open(S("id"))); break;
 
             case "sleep": var mins = N(); SleepAtEnd = mins < 0; sleepAt = mins > 0 ? now().AddMinutes(mins) : null; Toast(mins > 0 ? $"Nhạc sẽ tắt sau {mins} phút" : mins < 0 ? "Nhạc sẽ tắt khi hết bài này" : "Đã bỏ hẹn giờ"); break;
             case "timer": timerAt = N() > 0 ? now().AddMinutes(N()) : null; break;
@@ -513,6 +523,24 @@ public class Engine
         }
         Touch(); Flush();
         return answer;
+    }
+
+    /// <summary>Reads the home page of the account that is signed in on YouTube.</summary>
+    public Func<Task<(bool SignedIn, JsonElement Page)?>>? Suggested { get; set; }
+    List<Track>? feed; DateTime feedAt;
+
+    /// <summary>What YouTube suggests to the account, and its playlists of today.</summary>
+    async Task<Page> Home()
+    {
+        var lists = tube.Open(InnerTube.Music);
+        if (Suggested != null && (feed == null || now() - feedAt > TimeSpan.FromMinutes(30)))
+        {
+            feedAt = now();
+            if (await Suggested() is var (user, page)) { if (SignedIn != user) { SignedIn = user; Touch(); } feed = user ? InnerTube.ParseTracks(page) : []; }
+        }
+        List<Collection> more = [];
+        try { more = (await lists).More; } catch (Exception e) when (feed is { Count: > 0 } && e is HttpRequestException or TaskCanceledException or JsonException) { /* the videos are there */ }
+        return new("", "", "", feed ?? [], more);
     }
 
     static async Task<object> Ask<T>(Func<Task<T>> what)
@@ -553,6 +581,8 @@ public class Engine
             case "barLeft": s.BarLeft = B(); break;
             case "coverColors": s.CoverColors = B(); dressedFor += "!"; break;
             case "barShift": s.BarShift = Math.Clamp(N(), 0, 1600); break;
+            case "appWidth": s.AppWidth = Math.Clamp(N(), 0, 10000); break;
+            case "appHeight": s.AppHeight = Math.Clamp(N(), 0, 10000); break;
             case "barWidth": s.BarWidth = Math.Clamp(N(), 200, 640); break;
             case "notifications": s.Notifications = B(); break;
             case "barOn": s.BarOn = B(); break;

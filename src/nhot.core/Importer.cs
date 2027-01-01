@@ -15,7 +15,7 @@ public class Importer(HttpClient http, InnerTube tube)
         {
             var id = yt.Groups[1].Value;
             var page = await tube.Open(id.StartsWith("VL") ? id : "VL" + id, ct);
-            return new() { Name = page.Title.Length > 0 ? page.Title : "YouTube Music", Tracks = page.Tracks };
+            return new() { Name = page.Title.Length > 0 ? page.Title : "YouTube", Tracks = page.Tracks };
         }
         string name; List<Entry> entries;
         if (Regex.Match(input, @"open\.spotify\.com/(?:intl-\w+/)?(playlist|album)/(\w+)") is { Success: true } sp)
@@ -30,7 +30,7 @@ public class Importer(HttpClient http, InnerTube tube)
         else (name, entries) = ("Playlist mới", ParseText(input));
         if (entries.Count == 0) throw new FormatException("Không thấy bài nào. Playlist có đang để công khai không?");
 
-        // Find each song in YouTube Music, four at a time, keeping their order.
+        // Find each song on YouTube, four at a time, keeping their order.
         var found = new Track?[entries.Count];
         var done = 0;
         await Parallel.ForAsync(0, entries.Count, new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = ct }, async (i, c) =>

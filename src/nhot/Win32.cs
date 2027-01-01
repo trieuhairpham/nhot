@@ -24,7 +24,24 @@ static class Win32
     [DllImport("user32")] public static extern bool RegisterHotKey(nint h, int id, uint mods, uint key);
     [DllImport("user32")] public static extern bool AddClipboardFormatListener(nint h);
     [DllImport("user32")] static extern bool ReleaseCapture();
-    [DllImport("user32")] static extern nint SendMessage(nint h, int m, nint w, nint l);
+    [DllImport("user32")] static extern bool PostMessage(nint h, int m, nint w, nint l);
+    [DllImport("user32")] static extern bool GetCursorPos(out Spot p);
+    [StructLayout(LayoutKind.Sequential)] struct MinMax { public Spot Spare, Size, At, Least, Most; }
+
+    /// <summary>For a window that can be resized but draws everything itself: no frame around it, and when it is maximized it leaves the taskbar free.</summary>
+    public static nint Frameless(nint h, int m, nint w, nint l, double leastWidth, double leastHeight, ref bool handled)
+    {
+        if (m == 0x83 && w != 0) { handled = true; return 0; } // WM_NCCALCSIZE: all of it is ours
+        if (m != 0x24) return 0; // WM_GETMINMAXINFO
+        var i = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
+        if (!GetMonitorInfo(MonitorFromWindow(h, 2), ref i)) return 0;
+        var (x, k) = (Marshal.PtrToStructure<MinMax>(l), Scale(h));
+        var hides = i.Work.Height == i.Monitor.Height ? 2 : 0; // a taskbar that hides itself must be able to come up
+        x.At = new() { X = i.Work.Left - i.Monitor.Left, Y = i.Work.Top - i.Monitor.Top };
+        x.Size = new() { X = i.Work.Width, Y = i.Work.Height - hides };
+        x.Least = new() { X = (int)(leastWidth * k), Y = (int)(leastHeight * k) };
+        Marshal.StructureToPtr(x, l, false); handled = true; return 0;
+    }
     [DllImport("user32")] public static extern bool SetForegroundWindow(nint h);
     [DllImport("dwmapi")] static extern int DwmSetWindowAttribute(nint h, int a, ref int v, int size);
     [DllImport("shell32", CharSet = CharSet.Unicode)] public static extern int SetCurrentProcessExplicitAppUserModelID(string id);
@@ -88,8 +105,8 @@ static class Win32
     {
         var hit = edge switch { "w" => 10, "e" => 11, "n" => 12, "nw" => 13, "ne" => 14, "s" => 15, "sw" => 16, "se" => 17, _ => 0 };
         if (hit == 0) return;
-        ReleaseCapture();
-        SendMessage(h, 0xA1, hit, 0);
+        GetCursorPos(out var at); ReleaseCapture();
+        PostMessage(h, 0xA1, hit, (nint)(((at.Y & 0xFFFF) << 16) | (at.X & 0xFFFF))); // posted: Windows stays in there until the button is let go
     }
 
     /// <summary>The taskbars, the main one first.</summary>

@@ -16,7 +16,7 @@ public class EngineTests : IDisposable
         public void Volume(double v) { }
         public void Stop() => Log.Add("stop");
     }
-    class Apps : IMediaApps { public int Toggles; public void Toggle() => Toggles++; public int Pauses; public void Pause() => Pauses++; public void Next() { } public void Previous() { } public void Seek(double to) { } }
+    class Apps : IMediaApps { public int Toggles; public void Toggle() => Toggles++; public int Pauses; public void Pause() => Pauses++; public void Next() { } public void Previous() { } public double Went = -1; public void Seek(double to) => Went = to; }
     class Offline : HttpMessageHandler { protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage r, CancellationToken c) => throw new HttpRequestException("offline"); }
 
     readonly string dir = Directory.CreateTempSubdirectory("nhot").FullName;
@@ -58,6 +58,16 @@ public class EngineTests : IDisposable
         All("a", "b"); At("a", 50); e.Close(); player.Log.Clear();
         var again = New(); Assert.Equal("a", again.Track!.Id); Assert.False(again.On); again.Do("toggle");
         Assert.Equal("play a at 50 fade 0", player.Log[^1]); Assert.Equal("b", again.Queue.Next.Single().Id);
+    }
+    [Fact] public void Seeking_elsewhere_stays_where_it_was_sent()
+    {
+        var apps = new Apps(); e.Apps = apps; var web = new Outside("Chrome", "Video", "Kênh", "", 20, 200, true); e.Outside(web);
+        e.Do("seek", new { v = 120 }); Assert.Equal(120, apps.Went); Assert.Equal(120, e.At);
+        now = now.AddSeconds(0.5); e.Outside(web with { Position = 20.5 }); Assert.Equal(120.5, e.At, 2); // the browser has not noticed yet
+        now = now.AddSeconds(0.5); e.Outside(web with { Position = 121 }); Assert.Equal(121, e.At);
+        e.Outside(web with { Position = 30 }); Assert.Equal(30, e.At); // moved by hand there
+        e.Do("seek", new { v = 90 }); now = now.AddSeconds(4); e.Outside(web with { Position = 34 }); Assert.Equal(34, e.At); // it cannot be moved
+        e.Do("seek", new { v = 90 }); e.Outside(web with { Title = "Khác", Position = 1 }); Assert.Equal(1, e.At);
     }
     [Fact] public void Gives_way_to_other_apps()
     {

@@ -95,14 +95,24 @@ public class SourceTests
 {
     static JsonElement Fixture(string n) => JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "fixtures", n))).RootElement;
 
-    [Fact] public void Reads_songs()
+    static void Sound(List<Track> t, int least) { Assert.True(t.Count >= least, t.Count + " videos"); Assert.All(t, x => { Assert.NotEmpty(x.Title); Assert.NotEmpty(x.Artist); Assert.DoesNotContain("lượt xem", x.Artist); Assert.True(x.Duration > 0); Assert.Equal($"https://i.ytimg.com/vi/{x.Id}/mqdefault.jpg", x.Cover); }); }
+
+    [Theory, InlineData("videos.json"), InlineData("mix.json"), InlineData("top.json"), InlineData("playlist.json")]
+    public void Reads_videos(string file) => Sound(InnerTube.ParseTracks(Fixture(file)), 10);
+    [Fact] public void Reads_a_channel()
     {
-        var t = InnerTube.ParseTracks(Fixture("songs.json"));
-        Assert.NotEmpty(t);
-        Assert.All(t, x => { Assert.NotEmpty(x.Title); Assert.NotEmpty(x.Artist); Assert.True(x.Duration > 30); Assert.Contains("=w544", x.Cover); });
+        var p = InnerTube.ParsePage(Fixture("channel.json"));
+        Sound(p.Tracks, 10); Assert.Equal("Sơn Tùng M-TP Official", p.Title); Assert.Contains("đăng ký", p.Subtitle); Assert.All(p.Tracks, t => Assert.StartsWith("Sơn Tùng M-TP", t.Artist)); Assert.DoesNotContain(p.Tracks, t => t.Artist.Contains("Official")); Assert.NotEmpty(p.Cover);
     }
-    [Fact] public void Reads_radio() => Assert.True(InnerTube.ParseTracks(Fixture("radio.json")).Count(x => x is { Duration: > 30, Artist.Length: > 0 }) > 3);
-    [Fact] public void Reads_albums() => Assert.All(InnerTube.ParseCollections(Fixture("albums.json")).Where(c => c.Kind == Kind.Album).ToList() is { Count: > 0 } l ? l : throw new("none"), c => Assert.NotEmpty(c.Cover));
+    [Fact] public void Reads_a_playlist() { var p = InnerTube.ParsePage(Fixture("playlist.json")); Assert.NotEmpty(p.Title); Assert.Equal("YouTube Music Global Charts", p.Subtitle); Assert.NotEmpty(p.Cover); }
+    [Fact] public void Reads_channels_and_playlists()
+    {
+        var c = InnerTube.ParseCollections(Fixture("channels.json"));
+        Assert.Equal("Sơn Tùng M-TP Official", c[0].Title); Assert.Equal(Kind.Artist, c[0].Kind); Assert.Contains("đăng ký", c[0].Subtitle); Assert.StartsWith("https://", c[0].Cover);
+        var l = InnerTube.ParseCollections(Fixture("music.json")); Assert.True(l.Count > 10); Assert.All(l, x => { Assert.Equal(Kind.Playlist, x.Kind); Assert.StartsWith("VL", x.Id); Assert.NotEmpty(x.Cover); });
+    }
+    [Theory, InlineData("Vũ. - Topic", "Vũ."), InlineData("HoangThuyLinhVEVO", "HoangThuyLinh"), InlineData("Sơn Tùng M-TP Official", "Sơn Tùng M-TP"), InlineData("Official", "Official"), InlineData("Đen Vâu Official Channel", "Đen Vâu")]
+    public void Names_of_channels(string channel, string name) => Assert.Equal(name, InnerTube.Name(channel));
 
     [Fact] public void Reads_imports()
     {
@@ -115,7 +125,7 @@ public class SourceTests
     [Theory, InlineData("[0,0,0.4,1,1]", true), InlineData("[0.5,1,1,1,1]", false), InlineData("[0,0,0,0,0]", false)]
     public void Rain(string mm, bool soon) => Assert.Equal(soon, Weather.RainSoon("{\"minutely_15\":{\"precipitation\":" + mm + "}}"));
 
-    /// <summary>Asks the real YouTube Music. Runs only with NHOT_LIVE=1.</summary>
+    /// <summary>Asks the real YouTube. Runs only with NHOT_LIVE=1.</summary>
     [Fact] public async Task Live()
     {
         if (Environment.GetEnvironmentVariable("NHOT_LIVE") != "1") return;
@@ -127,7 +137,7 @@ public class SourceTests
         }
         var songs = await tube.Songs("sơn tùng m-tp");
         Assert.True((await tube.Radio(songs[0].Id)).Count > 10);
-        foreach (var k in new[] { Kind.Album, Kind.Artist, Kind.Playlist })
+        foreach (var k in new[] { Kind.Artist, Kind.Playlist })
         {
             List<Collection> c = [];
             foreach (var q in new[] { "sơn tùng m-tp", "hoàng thùy linh", "đen vâu" }) if (c.Count == 0) c = await tube.Collections(q, k);
@@ -139,18 +149,6 @@ public class SourceTests
         var got = await new Importer(new HttpClient(), tube).Import("Sơn Tùng M-TP - Lạc Trôi\nHoàng Thùy Linh - See Tình");
         Assert.Equal(2, got.Tracks.Count); Console.WriteLine(string.Join("; ", got.Tracks));
     }
-}
-
-public class MixedSearchTests
-{
-    static JsonElement Fixture(string n) => JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "fixtures", n))).RootElement;
-    [Fact] public void Songs_come_first_and_have_artists()
-    {
-        var t = InnerTube.ParseMixed(Fixture("mixed.json"));
-        Assert.NotEmpty(t); Assert.All(t, x => { Assert.NotEmpty(x.Artist); Assert.DoesNotContain("•", x.Artist); });
-    }
-    [Fact] public void Finds_the_artist_on_the_big_card() => Assert.Equal(Kind.Artist, InnerTube.ParseCollections(Fixture("mixed.json"))[0].Kind);
-    [Fact] public void Pages() { Assert.NotEmpty(InnerTube.ParsePage(Fixture("home.json")).More); var a = InnerTube.ParsePage(Fixture("artist.json")); Assert.NotEmpty(a.Title); Assert.NotEmpty(a.More); Assert.NotEmpty(InnerTube.ParsePage(Fixture("playlist.json")).Tracks); }
 }
 
 public class SmallThingsTests

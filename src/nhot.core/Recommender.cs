@@ -1,7 +1,7 @@
 namespace Nhot.Core;
 
 /// <summary>Picks what could come next. The listening history is weighed here, on this machine;
-/// YouTube Music is only asked what resembles a song.</summary>
+/// YouTube is only asked what resembles a song.</summary>
 public class Recommender(Library lib, Func<string, CancellationToken, Task<List<Track>>> radio, Random? random = null)
 {
     readonly Random rng = random ?? Random.Shared;

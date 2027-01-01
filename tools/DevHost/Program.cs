@@ -15,6 +15,7 @@ var http = new HttpClient(args.Length > 3 ? new Recorded(args[3]) : new HttpClie
 var player = new Silent();
 var engine = new Engine(new Library(args[1]), player, new InnerTube(http), http)
 {
+    Suggested = args.Length > 3 ? () => Task.FromResult<(bool, JsonElement)?>((true, JsonDocument.Parse(File.ReadAllText(Path.Combine(args[3], "videos.json"))).RootElement)) : null,
     ColorsOf = u => Task.FromResult(new[] { ("#1E7A72", "#0A2A2E"), ("#D24B27", "#5B1A2E"), ("#3179CB", "#15306E"), ("#C94C7C", "#5A1F44") }[(uint)u.GetHashCode() % 4]),
 };
 var clients = new List<HttpListenerResponse>();
@@ -132,8 +133,8 @@ class Recorded(string folder) : HttpMessageHandler
     {
         await Task.Delay(120, ct);
         var url = r.RequestUri!.ToString(); var body = r.Content == null ? "" : await r.Content.ReadAsStringAsync(ct);
-        string? name = url.Contains("/search?") && !url.Contains("lrclib") ? body.Contains("zzz") ? "" : body.Contains("EgWKAQIIAW") ? "songs" : body.Contains("EgWKAQIYAW") ? "albums" : "mixed"
-            : url.Contains("/next?") ? "radio" : body.Contains("PL4fGSI1pDJn4") ? "top" : body.Contains("FEmusic_home") ? "home" : body.Contains("browseId\":\"UC") ? "artist" : url.Contains("/browse?") ? "playlist" : null;
+        string? name = url.Contains("/search?") && !url.Contains("lrclib") ? body.Contains("zzz") ? "" : body.Contains("EgIQAg") ? "channels" : body.Contains("EgIQAw") ? "music" : "videos"
+            : url.Contains("/next?") ? "mix" : body.Contains("PL4fGSI1pDJn4") ? "top" : body.Contains("UC-9-kyTW8") ? "music" : body.Contains("browseId\":\"UC") ? "channel" : url.Contains("/browse?") ? "playlist" : null;
         var text = url.Contains("lrclib") ? """[{"trackName":"@T","artistName":"@A","duration":0,"syncedLyrics":"[00:01.00]Củi nổ lách tách giữa sương\n[00:05.00]Mình ngồi sát lại gần hơn\n[00:09.00]Guitar lạc một phím đàn\n[00:13.00]Mà ai cũng hát theo vang\n[00:17.00]Đêm nay đừng ai về nhé\n[00:21.00]Lửa còn hồng như má em\n[00:25.00]\n[00:30.00]Ở lại thêm chút nữa thôi"}]""".Replace("@T", Sung(url, 0)).Replace("@A", Sung(url, 1))
             : name == "" ? "{}" : name != null ? await File.ReadAllTextAsync(Path.Combine(folder, name + ".json"), ct) : null;
         return text == null ? throw new HttpRequestException("not recorded: " + url) : new(HttpStatusCode.OK) { Content = new StringContent(text) };

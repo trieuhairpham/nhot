@@ -27,6 +27,9 @@ public class Settings
     /// <summary>How far from that end.</summary>
     public double BarShift { get; set; }
     public double BarWidth { get; set; } = 372;
+    /// <summary>The size the large window was dragged to, 0 for what suits the monitor.</summary>
+    public double AppWidth { get; set; }
+    public double AppHeight { get; set; }
     /// <summary>The words being sung on the bar. Off: the title and the artist.</summary>
     public bool BarLyrics { get; set; } = true;
     /// <summary>Nothing but the turning cover.</summary>

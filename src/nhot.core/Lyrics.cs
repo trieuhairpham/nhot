@@ -121,14 +121,24 @@ public partial class LyricsSource(HttpClient http)
         var key = title + "\n" + artist;
         var names = Titles(title, artist); var singers = Singers(artist); var whole = Fold(title);
         if (names.Count == 0) return null;
-        bool Same(Hit h) { var t = Fold(BracketsOut(h.Track ?? "")); return t.Length > 0 && names.Any(n => Fold(BracketsOut(n)) is { Length: > 0 } f && (t == f || Within(t, f) || Within(f, t))); }
-        bool Theirs(Hit h) => Singers(h.Artist ?? "").Any(a => singers.Any(b => a == b || Within(a, b) || Within(b, a)) || a.Length > 2 && Within(whole, a));
+        // Somebody else's words are worse than none: the title, the singer and the length all have to agree.
+        var made = Kinds(title);
+        double Off(Hit h) => duration > 0 && h.Duration > 0 ? Math.Abs(h.Duration.Value - duration) : 0;
+        bool Exact(Hit h) { var t = Fold(BracketsOut(h.Track ?? "")); return t.Length > 0 && names.Any(n => t == Fold(n) || t == Fold(BracketsOut(n))); }
+        // "Nấu ăn cho em đi" is another song than "Nấu ăn cho em": what one title has more may only be little beside the rest, or the singer's name.
+        bool Near(Hit h)
+        {
+            var t = Fold(BracketsOut(h.Track ?? "")); foreach (var a in Singers(h.Artist ?? "").Concat(singers)) if (t != a) t = Regex.Replace((" " + t + " ").Replace(" " + a + " ", " ").Trim(), " +", " ");
+            return t.Length > 3 && names.Select(n => Fold(BracketsOut(n))).Any(f => t == f || (Within(t, f) || Within(f, t)) && Math.Min(t.Length, f.Length) >= 0.7 * Math.Max(t.Length, f.Length));
+        }
+        static bool One(string a, string b) => a == b || b.Length > 2 && Within(a, b) || a.Length > 2 && Within(b, a);
+        bool Theirs(Hit h) => Singers(h.Artist ?? "").Any(a => singers.Any(b => One(a, b)) || a.Length > 2 && Within(whole, a));
         Hit? Pick(List<Hit> from)
         {
-            double Off(Hit h) => duration > 0 && h.Duration > 0 ? Math.Abs(h.Duration.Value - duration) : 0;
-            var good = from.Where(h => h.Synced?.Length > 0 && Same(h)).ToList();
-            // Without the singer's name only the length can tell two songs of one title apart.
-            return good.Where(h => Theirs(h) && Off(h) < 30).MinBy(Off) ?? good.Where(h => duration > 0 && h.Duration > 0 && Off(h) < 2.5).MinBy(Off);
+            var good = from.Where(h => h.Synced?.Length > 0 && Kinds(h.Track ?? "").SetEquals(made)).ToList();
+            return good.Where(h => Theirs(h) && Exact(h) && Off(h) < 8).MinBy(Off) ?? good.Where(h => Theirs(h) && Near(h) && Off(h) < 4).MinBy(Off)
+                // Nobody is named, or only the channel that put it up: then it takes a title that few songs share, to the second.
+                ?? good.Where(h => duration > 0 && h.Duration > 0 && Exact(h) && Off(h) < 1.5 && Fold(BracketsOut(h.Track!)).Split(' ').Length >= 3).MinBy(Off);
         }
         if (!cache.TryGetValue(key, out var hits))
         {
@@ -164,6 +174,12 @@ public partial class LyricsSource(HttpClient http)
             b.Append(l == 'đ' ? 'd' : char.IsLetterOrDigit(l) ? l : ' ');
         }
         return Regex.Replace(b.ToString(), " +", " ").Trim();
+    }
+    /// <summary>What was made of the song. A remix has other words at other times than the original.</summary>
+    static HashSet<string> Kinds(string title)
+    {
+        var f = Fold(title).Replace("sped up", "spedup").Replace("speed up", "spedup").Replace("remixx", "remix").Replace("lo fi", "lofi").Split(' ');
+        return f.Where(w => w is "remix" or "spedup" or "slowed" or "nightcore" or "lofi" or "acoustic" or "karaoke" or "mashup" or "cover" or "live").ToHashSet();
     }
     static bool Within(string whole, string part) => part.Length > 0 && (" " + whole + " ").Contains(" " + part + " ");
     static List<string> Singers(string artist) => Between().Split(artist).Select(a => Fold(Bare(a))).Where(a => a.Length > 0).Distinct().ToList();

@@ -4,6 +4,7 @@ Dữ liệu thời tiết: Open-Meteo.com (CC BY 4.0), https://open-meteo.com
 Font Inter: SIL Open Font License 1.1, nguyên văn trong ui/fonts/OFL.txt
 NodaTime: Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0
 Microsoft WebView2: https://www.nuget.org/packages/Microsoft.Web.WebView2
+Logo của các trang web: Simple Icons 13.21.0 (CC0 1.0), https://simpleicons.org. Tên và logo là nhãn hiệu của chủ sở hữu từng trang, chỉ dùng để cho biết nhạc hoặc video đang phát từ đâu.
 
 ======== Lucide 0.544.0 (bộ icon), https://lucide.dev ========
 
