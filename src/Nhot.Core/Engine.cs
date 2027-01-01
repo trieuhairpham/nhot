@@ -360,6 +360,7 @@ public class Engine
                 Show(new("alarm", "#B36A1C", "Báo thức " + a.At, a.Label.Length > 0 ? a.Label : "Đến giờ rồi", "Báo lại 5 phút", () => { timerAt = now().AddMinutes(5); Touch(); }), true);
         }
         if (isleUntil <= n && Isle != null) { if (under is { } back) { under = null; Isle = back; Linger(); Touch(); } else Dismiss(); }
+        if (heldUntil <= n && Held.Count > 0) { Held.Clear(); Touch(); }
         if (On && n.Second % 5 == 0) Touch(); // keeps the UI's own clock honest
         if (Mixing) Touch(); else if (mixUntil != default) { mixUntil = default; Touch(); }
         if (Settings.Lat != null && n - rainChecked > TimeSpan.FromMinutes(12)) { rainChecked = n; Rain(n); }
@@ -382,7 +383,7 @@ public class Engine
 
     /// <summary>Seconds a notice stays when nobody touches it. An alarm stays longer.</summary>
     const double Stay = 5;
-    DateTime isleUntil; Notice? under;
+    DateTime isleUntil, heldUntil; Notice? under;
     public Notice? Isle { get; private set; }
     public List<Notice> Held { get; } = [];
 
@@ -395,7 +396,7 @@ public class Engine
         // A message that is still being read comes back once the volume is done.
         if (n.Level < 0) under = null; else if (Isle is { Level: < 0 } was && isleUntil > now()) under = was;
         Isle = n;
-        isleUntil = now().AddSeconds(must ? 20 : Stay);
+        isleUntil = now().AddSeconds(Stay);
         Touch();
     }
 
@@ -404,13 +405,16 @@ public class Engine
         var i = Held.FindIndex(h => h.Title == n.Title);
         if (i >= 0) Held[i] = n with { Count = Held[i].Count + 1 };
         else { Held.Add(n); if (Held.Count > 4) Held.RemoveAt(0); }
-        Touch();
+        LingerHeld(); Touch();
     }
 
     public void Dismiss() { Isle = under = null; Touch(); }
 
     /// <summary>The pointer is on the notice: it waits.</summary>
     public void Linger() => isleUntil = now().AddSeconds(Stay);
+
+    /// <summary>The pointer is on the bubbles: they wait.</summary>
+    public void LingerHeld() => heldUntil = now().AddSeconds(Stay);
 
     public void Unhold(Notice n) { Held.Remove(n); Isle = n with { Count = 1 }; Linger(); Touch(); }
 

@@ -126,7 +126,7 @@ sealed class Bar : Window
         clock.MouseLeftButtonUp += (_, _) => OpenPanel?.Invoke();
         SourceInitialized += (_, _) => Win32.ToolWindow(Handle, true);
         var place = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
-        place.Tick += (_, _) => { Place(); if (light != Logo.LightTaskbar) { light = !light; Ink(); Draw(); Themed?.Invoke(light); } if (shown != null && isle.IsMouseOver) engine.Linger(); };
+        place.Tick += (_, _) => { Place(); if (light != Logo.LightTaskbar) { light = !light; Ink(); Draw(); Themed?.Invoke(light); } if (shown != null && isle.IsMouseOver) engine.Linger(); if (bubbles.IsMouseOver) engine.LingerHeld(); };
         place.Start();
         IsVisibleChanged += (_, _) => Wake();
         Loaded += (_, _) => { Draw(); Place(); };

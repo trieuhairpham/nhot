@@ -184,6 +184,12 @@ public class EngineTests : IDisposable
         e.Show(new("x", "", "Minh", "hi", Message: true)); now = now.AddSeconds(4); e.Tick(); Assert.NotNull(e.Isle); e.Linger(); now = now.AddSeconds(4); e.Tick(); Assert.NotNull(e.Isle); now = now.AddSeconds(2); e.Tick(); Assert.Null(e.Isle); Assert.Empty(e.Held);
         e.Do("set", new { k = "quiet", v = true }); e.Show(new("x", "", "Minh", "hi", Message: true)); e.Unhold(e.Held.Single()); e.Dismiss(); Assert.Empty(e.Held); Assert.Null(e.Isle);
     }
+    [Fact] public void Nothing_but_the_song_stays_on_the_bar()
+    {
+        e.Show(new("alarm", "", "Báo thức", ""), true); now = now.AddSeconds(6); e.Tick(); Assert.Null(e.Isle);
+        e.Do("set", new { k = "quiet", v = true }); e.Show(new("x", "", "Minh", "hi", Message: true)); now = now.AddSeconds(4); e.Tick(); Assert.Single(e.Held);
+        e.LingerHeld(); now = now.AddSeconds(4); e.Tick(); Assert.Single(e.Held); now = now.AddSeconds(2); e.Tick(); Assert.Empty(e.Held);
+    }
     [Fact] public async Task Lists()
     {
         var id = (string)(await e.Handle("newList", System.Text.Json.JsonSerializer.SerializeToElement(new { name = " Đi làm " })))!;
