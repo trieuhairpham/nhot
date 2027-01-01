@@ -124,6 +124,14 @@ sealed class WebWindow : Window
         if (coming || flight is { Busy: true }) return;
         warming = false;
         if (DateTime.UtcNow - hiddenAt < TimeSpan.FromMilliseconds(250)) return;
+        edge = tool != "";
+        if (edge)
+        {
+            // The panel always stands in the right corner of the main monitor, whichever bar was pressed.
+            var all = System.Windows.Forms.Screen.PrimaryScreen!.Bounds; var main = Win32.Taskbars().FirstOrDefault();
+            var top = main != 0 && Win32.GetWindowRect(main, out var t) && t.Top > all.Top ? t.Top : all.Bottom;
+            over = new() { Left = all.Right - 2, Right = all.Right, Top = Math.Min(top, all.Bottom - 2), Bottom = all.Bottom };
+        }
         if (over == null)
         {
             var main = Win32.Taskbars().FirstOrDefault();
@@ -241,7 +249,7 @@ sealed class WebWindow : Window
         var (m, k) = Win32.ScreenAt(anchor); // not where this window is: it comes from wherever it was last
         var room = Math.Max((int)(56 * k), anchor.Top - m.Top - (int)(16 * k));
         var h = Math.Min((int)(Height * k), room); var w = (int)(Width * k);
-        var x = Math.Clamp((anchor.Left + anchor.Right - w) / 2, m.Left + 8, Math.Max(m.Left + 8, m.Right - w - 12));
+        var x = Math.Clamp((anchor.Left + anchor.Right - w) / 2, m.Left + 8, Math.Max(m.Left + 8, m.Right - w - (edge ? 0 : 12)));
         var y = anchor.Top - h - (int)(8 * k) + (int)Math.Round(rise * k);
         return (new() { Left = x, Top = y, Right = x + w, Bottom = y + h }, k);
     }
@@ -258,6 +266,8 @@ sealed class WebWindow : Window
         halo.Under(Handle, x, y, w, h, cut.Item3 / k, k);
     }
 
+    /// <summary>It is the panel, flush with the side of the screen.</summary>
+    bool edge;
     bool pill; (int, int, int) shape; Halo? halo;
     double rise, speed; TimeSpan frame;
     /// <summary>The window comes up from the taskbar on a spring.</summary>
