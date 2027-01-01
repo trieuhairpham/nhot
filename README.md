@@ -15,7 +15,7 @@ Threads [@phamtrieuhai_](https://www.threads.com/@phamtrieuhai_).
 
 - **Ý tưởng gốc:** [MuBar của codekhoqua](https://github.com/codekhoqua/mubar) và [mubar của imranhwafa](https://github.com/imranhwafa/mubar). Code của nhot được viết riêng.
 - **Viết code:** [Claude Code](https://claude.com/claude-code) của Anthropic.
-- **UX UI:** [@phamtrieuhai_](https://www.threads.com/@phamtrieuhai_) cùng 
+- **UX UI:** [@phamtrieuhai_](https://www.threads.com/@phamtrieuhai_)
 - **Nhạc:** YouTube Music. **Lời:** [LRCLIB](https://lrclib.net). **Thời tiết:** [Open-Meteo](https://open-meteo.com) (CC BY 4.0).
 
 nhot là dự án cá nhân, không thuộc về hay được bảo trợ bởi YouTube, Google, Anthropic hay MuBar.
