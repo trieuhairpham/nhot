@@ -42,7 +42,7 @@ input[type=range]::-moz-range-thumb{width:15px;height:15px;border-radius:50%;bac
 .qs input{flex:1;background:none;border:0;outline:0;height:34px;font-size:16px}
 /* bảng công cụ: nền sáng */
 .pan h2{font-size:19px;font-weight:700;letter-spacing:-.02em;display:flex;align-items:center;gap:8px;margin-bottom:12px}
-.pan h2 button{margin-left:auto}.pan h2 .bk{margin:0 0 0 -6px}
+.pan h2 button{margin-left:auto}.pan h2 .back{margin:0 0 0 -6px}
 .pan small{color:var(--ps);font-size:13px;display:block}
 .tl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .tl button{background:var(--pl);border-radius:14px;padding:14px 6px 10px;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:13px;font-weight:500;min-height:78px}
@@ -254,3 +254,9 @@ body.pop{overflow:hidden auto;background:#202022}body.pop::-webkit-scrollbar{wid
 .bk{position:absolute;inset:0;overflow:hidden;pointer-events:none}.bk img{position:absolute;left:-15%;top:50%;width:130%;aspect-ratio:1;object-fit:cover;translate:0 -50%;filter:blur(38px) saturate(1.35) brightness(.5)}
 .np>:not(.bk){position:relative}
 .card .cv::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 45%,rgba(0,0,0,.6))} /* keeps the time readable on a light cover */
+/* the panel is long: everything in it stands a little closer */
+#pop .pan:not(.cols),#pop .col{gap:7px}#pop .box{padding:8px 12px}#pop .tg{padding:7px 10px}#pop .box>small{margin-bottom:4px}
+#pop .np,#pop .np0 .cv{height:52px}#pop .np0 .cv{width:70px}
+#pop .rd{width:28px;height:28px}#pop .rd svg.i{width:15px;height:15px}#pop .t3 .rd{width:34px;height:34px}#pop .t3 .rd svg.i{width:17px;height:17px}#pop .t3 button{gap:4px}
+#pop .li{min-height:32px;gap:10px}#pop .li+.li{margin-top:0}#pop .li>svg.i{margin:0 6px}#pop .li .ap{margin:0 3px}#pop .li b{line-height:1.2}#pop .li .g small{line-height:1.25}#pop .li img{height:36px}#pop .li .ap img{height:22px}
+#pop .fat{height:28px;margin-bottom:6px}#pop .sec{min-height:20px}#pop .sec.in{margin-bottom:2px}
