@@ -1,5 +1,9 @@
 # nhot
 
+Chỉ là một cái dự án cá nhân nho nhỏ mình đã mượn ý tưởng của Mubar và mình đem về tự làm để mình dùng với những chức năng phù hợp với mình. 
+
+Nhót là tên cậu con trai đầu lòng của mình. Mình rất yêu Nhót <3
+
 Thanh nhạc trên taskbar Windows 11: bài đang phát, lời chạy theo nhạc, thông báo, cửa sổ nghe nhạc từ YouTube Music.
 
 Bản 0.4.1. Cần Windows 11 và .NET 10 Desktop Runtime. Khi có bản mới, nhot báo trên taskbar và chỉ cài khi bạn bấm **Cài**.
@@ -10,9 +14,8 @@ Threads [@phamtrieuhai_](https://www.threads.com/@phamtrieuhai_).
 ## Credit
 
 - **Ý tưởng gốc:** [MuBar của codekhoqua](https://github.com/codekhoqua/mubar) và [mubar của imranhwafa](https://github.com/imranhwafa/mubar). Code của nhot được viết riêng.
-- **Viết code:** [@phamtrieuhai_](https://www.threads.com/@phamtrieuhai_) cùng [Claude Code](https://claude.com/claude-code) của Anthropic. Phần lớn code do Claude viết theo yêu cầu.
+- **Viết code:** [@phamtrieuhai_](https://www.threads.com/@phamtrieuhai_) cùng [Claude Code](https://claude.com/claude-code) của Anthropic.
 - **Nhạc:** YouTube Music. **Lời:** [LRCLIB](https://lrclib.net). **Thời tiết:** [Open-Meteo](https://open-meteo.com) (CC BY 4.0).
-- **Font, icon, thư viện:** Inter, Lucide, NAudio, Ical.Net, NodaTime, WebView2; giấy phép trong [GIAY-PHEP.txt](GIAY-PHEP.txt).
 
 nhot là dự án cá nhân, không thuộc về hay được bảo trợ bởi YouTube, Google, Anthropic hay MuBar.
 
