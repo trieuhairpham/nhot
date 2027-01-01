@@ -1,0 +1,9 @@
+bin/
+obj/
+dist/
+*.user
+.vs/
+
+# bộ cài: không đưa vào repo
+tai-ve/
+*.exe

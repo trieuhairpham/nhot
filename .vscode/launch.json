@@ -1,0 +1,14 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Chạy nhot",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "đóng thử",
+      "program": "${workspaceFolder}/src/Nhot/bin/Debug/net10.0-windows10.0.19041.0/win-x64/Nhot.exe",
+      "cwd": "${workspaceFolder}",
+      "console": "internalConsole"
+    }
+  ]
+}
