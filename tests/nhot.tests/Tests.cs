@@ -97,6 +97,15 @@ public class SourceTests
 
     static void Sound(List<Track> t, int least) { Assert.True(t.Count >= least, t.Count + " videos"); Assert.All(t, x => { Assert.NotEmpty(x.Title); Assert.NotEmpty(x.Artist); Assert.DoesNotContain("lượt xem", x.Artist); Assert.True(x.Duration > 0); Assert.Equal($"https://i.ytimg.com/vi/{x.Id}/mqdefault.jpg", x.Cover); }); }
 
+    [Fact] public void Reads_what_stands_below_a_video()
+    {
+        var a = InnerTube.ParseAbout(Fixture("watch.json"));
+        Assert.Contains("lượt xem", a.Views); Assert.Contains("trước", a.Date); Assert.Contains("đăng ký", a.Fans); Assert.StartsWith("https://", a.Face); Assert.Contains("RichChoi", a.Text); Assert.NotEmpty(a.Talk);
+        var c = InnerTube.ParseComments(Fixture("comments.json"));
+        Assert.Equal("1.001", c.Count); Assert.Equal(4, c.Comments.Count); Assert.NotEmpty(c.Next); Assert.NotEqual(c.Next, c.Comments[0].More);
+        Assert.Equal(("@nguoi1", "290", "4"), (c.Comments[0].Name, c.Comments[0].Likes, c.Comments[0].Answers)); Assert.NotEmpty(c.Comments[0].More);
+    }
+
     [Theory, InlineData("videos.json"), InlineData("mix.json"), InlineData("top.json"), InlineData("playlist.json")]
     public void Reads_videos(string file) => Sound(InnerTube.ParseTracks(Fixture(file)), 10);
     [Theory, InlineData("videos.json"), InlineData("top.json")]

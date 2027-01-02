@@ -134,7 +134,7 @@ class Recorded(string folder) : HttpMessageHandler
         await Task.Delay(120, ct);
         var url = r.RequestUri!.ToString(); var body = r.Content == null ? "" : await r.Content.ReadAsStringAsync(ct);
         string? name = url.Contains("/search?") && !url.Contains("lrclib") ? body.Contains("zzz") ? "" : body.Contains("EgIQAg") ? "channels" : body.Contains("EgIQAw") ? "music" : "videos"
-            : url.Contains("/next?") ? "mix" : body.Contains("PL4fGSI1pDJn4") ? "top" : body.Contains("UC-9-kyTW8") ? "music" : body.Contains("browseId\":\"UC") ? "channel" : url.Contains("/browse?") ? "playlist" : null;
+            : url.Contains("/next?") ? body.Contains("continuation\":") ? "comments" : body.Contains("playlistId") ? "mix" : "watch" : body.Contains("PL4fGSI1pDJn4") ? "top" : body.Contains("UC-9-kyTW8") ? "music" : body.Contains("browseId\":\"UC") ? "channel" : url.Contains("/browse?") ? "playlist" : null;
         var text = url.Contains("lrclib") ? """[{"trackName":"@T","artistName":"@A","duration":0,"syncedLyrics":"[00:01.00]Củi nổ lách tách giữa sương\n[00:05.00]Mình ngồi sát lại gần hơn\n[00:09.00]Guitar lạc một phím đàn\n[00:13.00]Mà ai cũng hát theo vang\n[00:17.00]Đêm nay đừng ai về nhé\n[00:21.00]Lửa còn hồng như má em\n[00:25.00]\n[00:30.00]Ở lại thêm chút nữa thôi"}]""".Replace("@T", Sung(url, 0)).Replace("@A", Sung(url, 1))
             : name == "" ? "{}" : name != null ? await File.ReadAllTextAsync(Path.Combine(folder, name + ".json"), ct) : null;
         return text == null ? throw new HttpRequestException("not recorded: " + url) : new(HttpStatusCode.OK) { Content = new StringContent(text) };

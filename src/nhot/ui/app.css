@@ -176,7 +176,7 @@ button.li:hover .g{text-decoration:none;opacity:.8}.red{color:#FF6961}.red>svg.i
 body.pop{overflow:hidden auto;background:#202022}body.pop::-webkit-scrollbar{width:6px}body.pop::-webkit-scrollbar-thumb{background:#5a5a5e;border-radius:3px}
 /* everything that can be pressed gives a little, and springs back */
 .cb,.bt,.wb,.nv,.li,.clip,.np,.chips button,.tl,#sd button{transition:scale .5s var(--spring),background-color .2s}
-.cb:active,.chips button:active{scale:.86;transition-duration:.12s,.1s}.bt:active,.wb:active,.tl:active{scale:.94;transition-duration:.12s,.1s}.nv:active,.li:active,.clip:active,.np:active,#sd button:active{scale:.98;transition-duration:.12s,.1s}
+.cb:active,.chips button:active{scale:.86;transition-duration:.12s,.1s}.bt:active,.wb:active,.tl:active{scale:.94;transition-duration:.12s,.1s}.nv:active,.li:not(:has(.sw:active)):active,.clip:active,.np:active,#sd button:active{scale:.98;transition-duration:.12s,.1s}
 .tile:active .cv{scale:.96;transition-duration:.12s}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 #pop{overflow-x:clip}body.pop{overflow-x:clip}
@@ -357,3 +357,9 @@ body:has(#app.light) #bar{background:#0f1c2280}
 .wr{min-height:0;overflow:auto;padding-right:4px}#mn .wr h2{margin:0 0 10px;font-size:16px}
 .vc.fl{display:flex;gap:10px;padding:6px;border-radius:14px}.vc.fl:hover{background:var(--ho)}.vc.fl .vp{flex:none;width:136px}.vc.fl .vp .cv{border-radius:10px}.vc.fl .vp em{right:5px;bottom:5px;font-size:11px;padding:1px 5px}.vc.fl .vm{margin:1px 0 0;flex:1;min-width:0}.vc.fl b{font-size:13.5px}.vc.fl .s{font-size:12px}
 @media(max-width:900px){.wt{display:flex;flex-direction:column;gap:14px}.wl{flex:none}.wr{flex:1}.wl h1{font-size:17px;margin:10px 0 8px}.vd{max-height:46vh}}
+/* dưới video: mô tả và bình luận; video đứng yên khi cuộn */
+.wl{overflow:hidden auto;min-height:0}.vd{position:sticky;top:0;z-index:2;flex:none;max-height:66vh}
+.tk{margin-top:16px;padding-bottom:20px}#mn .tk h2{margin:20px 0 14px;font-size:16px}.tk .nil{padding:22px 0}
+.ds{background:#ffffff14;border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.5}.light .ds{background:#0f1c2210}.ds p{white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.ds.all p{display:block}.ds button{font-weight:600;margin-top:4px;min-height:28px}
+.cm{display:flex;gap:12px;margin:0 0 18px}.cm .g{min-width:0;flex:1}.cm p{white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;font-size:14px;line-height:1.45;margin:2px 0 3px}.cm small{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--mu)}.cm small b{color:var(--ink);font-weight:600}.cm small svg.i{width:14px;height:14px}.cm small button,.mr{color:#6CB8FF;font-weight:600;min-height:28px;padding:0 4px}.light .cm small button,.light .mr{color:#0A66D0}.cm .cm{margin:12px 0 0}
+@media(max-width:900px){.wt{display:flex;overflow:hidden auto}.wl{display:contents}.wl>*,.wr{flex:none}.vd{max-height:46vh}.wr{order:2;max-height:300px}.tk{order:3;margin-top:0}}

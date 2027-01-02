@@ -25,6 +25,12 @@ public record Page(string Title, string Subtitle, string Cover, List<Track> Trac
     public string How { get; init; } = "";
 }
 
+/// <summary>What stands below a video. Talk asks for its comments; empty when they are switched off.</summary>
+public record About(string Views, string Date, string Fans, string Face, string Text, string Talk);
+/// <summary>More asks for the answers to it.</summary>
+public record Comment(string Name, string Face, string When, string Text, string Likes, string Answers, string More);
+public record Talk(string Count, List<Comment> Comments, string Next);
+
 public static class Fmt
 {
     public static string Time(double s)

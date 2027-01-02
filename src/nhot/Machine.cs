@@ -173,6 +173,7 @@ sealed class Machine(Engine engine, HttpClient http)
             case "flipAirplane": Flip(Radios.FlipAirplane(), "ms-settings:network-airplanemode"); break;
             case "banners": if (!engine.Settings.HideBanners) _ = Task.Run(Banners.Restore); break;
             case "sampleBuds": engine.Show(new("headphones", "#2F6FDB", "AirPods Pro", "Trái 92%, phải 95%", Do: () => Open("ms-settings:bluetooth")), true); break;
+            case "youtube": if (System.Text.RegularExpressions.Regex.IsMatch(S("id"), @"^[\w-]{11}$")) Open("https://www.youtube.com/watch?v=" + S("id")); break;
             case "credit": Open("https://www.threads.com/@phamtrieuhai_"); break;
             case "openData": Open(App.DataFolder); break;
             case "allowNotifications": toasts.Ask(); Open("ms-settings:privacy-notifications"); break;

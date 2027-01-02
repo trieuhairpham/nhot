@@ -504,6 +504,8 @@ public class Engine
             case "removeFrom": if (List() is { } from) { from.Tracks.RemoveAll(x => x.Id == S("id")); Lib.Save(); } break;
             case "wipe": Lib.ClearHistory(); Toast("Đã xóa lịch sử nghe"); break;
             case "import": answer = await Import(S("text")); break;
+            case "about": answer = await Ask(() => tube.About(S("id"))); break;
+            case "comments": answer = await Ask(() => tube.Comments(S("token"))); break;
             case "link": answer = await Follow(S("text")); break;
             case "stopImport": importing?.Cancel(); break;
 

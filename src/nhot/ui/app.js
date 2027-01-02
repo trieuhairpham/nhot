@@ -225,6 +225,31 @@ function chart() {
   U.topAt = Date.now();
   host.ask('top').then(l => { if (Array.isArray(l) && l.length) U.top = l; else U.top ||= []; draw(); });
 }
+/** What stands below a video on YouTube: what its maker wrote, and what people say about it. */
+function talk(t) {
+  if (U.cm?.id !== t.id) {
+    const c = U.cm = { id: t.id, list: [], next: '' };
+    host.ask('about', { id: t.id }).then(r => { if (U.cm !== c) return; c.about = r?.ok ? r.data : false; if (c.about?.talk) { c.next = c.about.talk; say(c); } draw(); });
+  }
+  const c = U.cm, a = c.about;
+  if (a === false) return '<div class="tk"><p class="nil">Chưa lấy được bình luận.<br><button class="wb" data-a="retalk">Thử lại</button></p></div>';
+  if (!a) return `<div class="tk">${wait}</div>`;
+  const one = (x, k) => `<div class="cm">${face({ artist: x.name.replace('@', ''), face: x.face })}<div class="g"><small><b>${esc(x.name)}</b> ${esc(x.when)}</small><p>${esc(x.text)}</p><small>${x.likes && x.likes !== '0' ? i('heart') + esc(x.likes) : ''}${x.more ? `<button data-a="answers:${k}">${x.open ? 'Ẩn phản hồi' : esc(x.answers || '') + ' phản hồi'}</button>` : ''}</small>${x.open ? (x.said ? x.said.map(y => one({ ...y, more: '' })).join('') : x.failed ? '<small>Chưa lấy được, bấm lại để thử.</small>' : wait) + (x.rest ? `<button class="mr" data-a="moreAnswers:${k}">Xem thêm phản hồi</button>` : '') : ''}</div></div>`;
+  return `<div class="tk">${a.text ? `<div class="ds${U.ds === t.id ? ' all' : ''}"><p>${esc(a.text)}</p><button data-a="about">${U.ds === t.id ? 'Thu gọn' : 'Xem thêm'}</button></div>` : ''}
+    <h2>${c.count ? esc(c.count) + ' bình luận' : 'Bình luận'}<button data-a="youtube">Viết bình luận trên YouTube</button></h2>${c.list.map(one).join('')}
+    ${!a.talk ? '<p class="nil">Video này đã tắt bình luận.</p>' : c.failed ? '<p class="nil">Chưa lấy được bình luận.<br><button class="wb" data-a="moreTalk">Thử lại</button></p>' : c.busy ? wait : c.next ? '<button class="mr" data-a="moreTalk">Xem thêm bình luận</button>' : c.list.length ? '' : '<p class="nil">Chưa có bình luận nào.</p>'}</div>`;
+}
+async function say(c) {
+  if (c.busy || !c.next) return; c.busy = true; c.failed = false;
+  const r = await host.ask('comments', { token: c.next }); c.busy = false;
+  if (r?.ok) { c.list.push(...r.data.comments); c.next = r.data.next; if (r.data.count) c.count = r.data.count; } else c.failed = true;
+  draw();
+}
+async function answers(x) {
+  const r = await host.ask('comments', { token: x.rest || x.more });
+  if (r?.ok) { x.said = [...(x.said || []), ...r.data.comments]; x.rest = r.data.next; } else x.failed = true;
+  draw();
+}
 const VIEW = {
   home() {
     const h = U.home, f = U.feed; chart();
@@ -244,7 +269,7 @@ const VIEW = {
   watch() {
     const t = E.track; if (!t) return '<div class="nil">Chưa phát video nào.</div>';
     const seen = new Set([t.id]), next = [...E.next, ...E.suggested, ...(U.home?.tracks || []), ...(U.top || [])].filter(x => !seen.has(x.id) && seen.add(x.id)).slice(0, Math.max(30, E.next.length));
-    return `<div class="wt"><div class="wl"><div class="vd" id="vd">${cover(t.cover, 1000)}${E.external ? `<p>Đang phát từ ${esc(E.external)}</p>` : ''}</div><h1>${esc(t.title)}</h1><div class="wi">${face(t)}<span class="g"><b class="el">${esc(t.artist)}</b><span class="el s">${esc(t.info || '')}</span></span>${E.external ? '' : heart(keep(t)) + A('more:' + t.id, 'Thêm lựa chọn', 'cb', i('ellipsis'))}${A('panel:lyrics', 'Lời nhạc', 'cb' + (U.panel === 'lyrics' ? ' on' : ''), i('lyrics'))}</div></div>` +
+    return `<div class="wt"><div class="wl"><div class="vd" id="vd">${cover(t.cover, 1000)}${E.external ? `<p>Đang phát từ ${esc(E.external)}</p>` : ''}</div><h1>${esc(t.title)}</h1><div class="wi">${face(t)}<span class="g"><b class="el">${esc(t.artist)}</b><span class="el s">${esc((U.cm?.id === t.id && U.cm.about && [U.cm.about.fans, U.cm.about.views, U.cm.about.date].filter(Boolean).join(' · ')) || t.info || '')}</span></span>${E.external ? '' : heart(keep(t)) + A('more:' + t.id, 'Thêm lựa chọn', 'cb', i('ellipsis'))}${A('panel:lyrics', 'Lời nhạc', 'cb' + (U.panel === 'lyrics' ? ' on' : ''), i('lyrics'))}</div>${E.external ? '' : talk(t)}</div>` +
       `<div class="wr"><h2>Tiếp theo</h2>${next.map((x, k) => card(x, E.next[k]?.id === x.id ? 'jump:' + k : 'watch:' + x.id, 1)).join('') || '<p class="nil">Chưa có video nào</p>'}</div></div>`;
   },
   search() {
@@ -465,6 +490,8 @@ const ACT = {
   al: (k, d) => { const a = E.settings.alarms[0], [h, m] = (a?.at || '07:00').split(':').map(Number), p = n => String(n).padStart(2, '0'); host.send('setAlarm', { at: k === 'h' ? p((h + +d + 24) % 24) + ':' + p(m) : p(h) + ':' + p((m + d * 5 + 60) % 60), on: !!a?.on }); },
   credit: () => host.send('credit'), sampleBuds: () => host.send('sampleBuds'), openData: () => host.send('openData'),
   v: v => { go(v); if (v === 'search') setTimeout(() => $('q').focus(), 30); }, open: id => go('page', id), list: id => go('list', id),
+  retalk: () => { U.cm = null; }, moreTalk: () => { say(U.cm); }, about: () => { U.ds = U.ds === E.track.id ? '' : E.track.id; }, youtube: () => host.send('youtube', { id: E.track.id }),
+  answers: k => { const x = U.cm.list[k]; x.open = !x.open; x.failed = false; if (x.open && !x.said) answers(x); }, moreAnswers: k => { answers(U.cm.list[k]); },
   song: id => host.send('play', { track: T(id) }), feed: k => { U.feed = k; $('mn').scrollTop = 0; }, rehome: () => { U.home = undefined; U.anew = true; },
   watch: id => { if (id && (id !== E.track?.id || E.external)) host.send('play', { track: T(id) }); else if (!E.on) host.send('toggle'); go('watch'); }, at: (k, id) => host.send('playAll', { tracks: current(), at: +k }),
   all: () => host.send('playAll', { tracks: current() }), mix: () => host.send('playAll', { tracks: current(), shuffle: true }),

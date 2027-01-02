@@ -90,6 +90,42 @@ public partial class InnerTube(HttpClient http)
         return (name.Length > 0 ? name : "YouTube", tracks, Math.Max(0, tracks.FindIndex(t => t.Id == video)));
     }
 
+    public async Task<About> About(string video, CancellationToken ct = default) => ParseAbout(await Post("next", new() { ["videoId"] = video }, ct));
+    public async Task<Talk> Comments(string token, CancellationToken ct = default) => ParseComments(await Post("next", new() { ["continuation"] = token }, ct));
+
+    public static About ParseAbout(JsonElement root)
+    {
+        JsonElement first = default, second = default; var talk = "";
+        foreach (var (name, r) in Walk(Path(root, "contents", "twoColumnWatchNextResults", "results"), all: true))
+            if (name == "videoPrimaryInfoRenderer") first = r;
+            else if (name == "videoSecondaryInfoRenderer") second = r;
+            else if (name == "itemSectionRenderer" && Str(r, "sectionIdentifier") == "comment-item-section") talk = Token(r);
+        var owner = Path(second, "owner", "videoOwnerRenderer");
+        return new(Text(Path(first, "viewCount", "videoViewCountRenderer", "viewCount")), Text(Path(first, "relativeDateText")) is { Length: > 0 } ago ? ago : Text(Path(first, "dateText")),
+            Text(Path(owner, "subscriberCountText")), Picture(Path(owner, "thumbnail")), Str(Path(second, "attributedDescription"), "content")?.Trim() ?? "", talk);
+    }
+
+    /// <summary>The comments in the order of the page; what they say stands in another part of the answer.</summary>
+    public static Talk ParseComments(JsonElement root)
+    {
+        var said = new Dictionary<string, JsonElement>(); var order = new List<(string Id, string More)>(); var count = ""; var next = "";
+        foreach (var (name, v) in Walk(root, all: true))
+            if (name == "commentEntityPayload" && Str(Path(v, "properties"), "commentId") is { } id) said[id] = v;
+            else if (name == "commentsHeaderRenderer") count = Text(Path(v, "countText")).Replace("bình luận", "").Trim();
+            else if (name == "continuationItems" && v.ValueKind == JsonValueKind.Array)
+                foreach (var item in v.EnumerateArray())
+                    if (Path(item, "continuationItemRenderer") is { ValueKind: JsonValueKind.Object } more) next = Token(more);
+                    else if (Walk(item, all: true).Where(x => x.Item1 == "commentId").Select(x => x.Item2.GetString()).FirstOrDefault() is { } one) order.Add((one, Token(Path(item, "commentThreadRenderer", "replies"))));
+        var list = new List<Comment>();
+        foreach (var (id, more) in order.DistinctBy(x => x.Id))
+            if (said.TryGetValue(id, out var c) && Str(Path(c, "properties", "content"), "content") is { Length: > 0 } text)
+                list.Add(new(Str(Path(c, "author"), "displayName") ?? "", Str(Path(c, "author"), "avatarThumbnailUrl") ?? "", Str(Path(c, "properties"), "publishedTime") ?? "", text,
+                    (Str(Path(c, "toolbar"), "likeCountNotliked") ?? "").Trim(), (Str(Path(c, "toolbar"), "replyCount") ?? "").Trim(), more));
+        return new(count, list, next);
+    }
+
+    static string Token(JsonElement e) => Walk(e, all: true).Where(x => x.Item1 == "continuationCommand").Select(x => Str(x.Item2, "token")).FirstOrDefault(x => x != null) ?? "";
+
     /// <summary>A mix has no end and no page of its own: it comes some 25 videos at a time, beside the one that plays.</summary>
     async Task<(string Name, List<Track> Tracks)> Mix(string video, string list, int times, CancellationToken ct)
     {
