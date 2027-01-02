@@ -1,24 +1,14 @@
-# nhot
+# nhot - Thanh phát nhạc trên Taskbar
 
-Chỉ là một cái dự án cá nhân nho nhỏ mình đã mượn ý tưởng của Mubar và mình đem về tự làm để mình dùng với những chức năng phù hợp với mình. 
+Chỉ là một cái dự án cá nhân nho nhỏ mình đã mượn ý tưởng từ Mubar, sau đó tự làm lại một phiên bản khác hoàn toàn để mình dùng với những chức năng phù hợp với mình và những người cần nó.
 
-Nhót là tên cậu con trai đầu lòng của mình. Mình rất yêu Nhót <3
-
-Thanh nhạc trên taskbar Windows 11: bài đang phát, lời chạy theo nhạc, thông báo, cửa sổ nghe nhạc từ YouTube.
-
-Bản 1.2. Cần Windows 11 và .NET 10 Desktop Runtime. Khi có bản mới, nhot báo trên taskbar và chỉ cài khi bạn bấm **Cài**.
-
-Threads [@phamtrieuhai_](https://www.threads.com/@phamtrieuhai_).
-Ý tưởng gốc là của Mubar <3
+*Nhót là tên cậu con trai đầu lòng của mình. Mình rất yêu Nhót <3
 
 ## Credit
 
-- **Ý tưởng gốc:** [MuBar của codekhoqua](https://github.com/codekhoqua/mubar) và [mubar của imranhwafa](https://github.com/imranhwafa/mubar). Code của nhot được viết riêng.
+- **Ý tưởng gốc:** [MuBar của codekhoqua](https://github.com/codekhoqua/mubar). Code của nhot được viết riêng hoàn toàn bởi mình và Claude hỗ trợ.
 - **Viết code:** [Claude Code](https://claude.com/claude-code) của Anthropic.
 - **UX UI:** [@phamtrieuhai_](https://www.threads.com/@phamtrieuhai_)
-- **Nhạc:** YouTube. **Lời:** [LRCLIB](https://lrclib.net). **Thời tiết:** [Open-Meteo](https://open-meteo.com) (CC BY 4.0).
-
-nhot chỉ là một con app cá nhân thôi ạ <3
 
 ## Dành cho người sửa code
 
@@ -40,4 +30,4 @@ tools/ra-ban.sh
 
 ## Riêng tư
 
-Lịch sử nghe, playlist và cài đặt chỉ nằm trong `%LOCALAPPDATA%\nhot` trên máy bạn. nhot không có máy chủ riêng và không thu thập dữ liệu. App gửi tên bài tới YouTube và LRCLIB để tìm nhạc và lời; nếu bạn nhập thành phố thì gửi vị trí thành phố đó tới Open-Meteo. Khi bạn dán link playlist hoặc link lịch, app tải dữ liệu từ đúng link đó. App hỏi GitHub xem có bản mới mỗi 8 giờ.
+Lịch sử nghe, playlist và cài đặt chỉ nằm trong `%LOCALAPPDATA%\nhot` trên máy bạn. nhot không có máy chủ riêng và không thu thập dữ liệu. App gửi tên bài tới YouTube và LRCLIB để tìm nhạc và lời; nếu bạn nhập thành phố thì gửi vị trí thành phố đó tới Open-Meteo. Khi bạn dán link playlist hoặc link lịch, app tải dữ liệu từ đúng link đó.
