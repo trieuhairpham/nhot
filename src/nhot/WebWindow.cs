@@ -36,13 +36,13 @@ sealed class WebWindow : Window
         (this.mode, this.engine, this.environment, this.answer) = (mode, engine, environment, answer);
         var small = mode == "pop";
         Title = "nhot"; WindowStyle = WindowStyle.None; Background = plain = new SolidColorBrush(Color.FromRgb(0x20, 0x20, 0x22)); Content = view;
-        ResizeMode = small ? ResizeMode.NoResize : ResizeMode.CanResize;
+        ResizeMode = small ? ResizeMode.NoResize : ResizeMode.CanMinimize;
         ShowInTaskbar = !small; Topmost = small;
         (Width, Height) = small ? (324, 300) : (1120, 740);
         if (!small) { MinWidth = 420; MinHeight = 480; WindowStartupLocation = WindowStartupLocation.CenterScreen;
             SizeChanged += (_, _) => Zoom(Math.Round(Math.Clamp(Math.Min(ActualWidth / 1760, ActualHeight / 960), 1, 2) / 0.05) * 0.05); }
         view.DefaultBackgroundColor = System.Drawing.Color.FromArgb(0x20, 0x20, 0x22);
-        SourceInitialized += (_, _) => { Win32.Round(Handle); if (small) Win32.ToolWindow(Handle, false); else HwndSource.FromHwnd(Handle)!.AddHook((nint h, int m, nint w, nint l, ref bool done) => { if (m == 0x232) Keep(); return Win32.Frameless(h, m, w, l, MinWidth, MinHeight, ref done); }); Frost(); };
+        SourceInitialized += (_, _) => { Win32.Round(Handle); if (small) Win32.ToolWindow(Handle, false); else { Win32.CanMaximize(Handle); HwndSource.FromHwnd(Handle)!.AddHook((nint h, int m, nint w, nint l, ref bool done) => { if (m == 0x232) Keep(); if (m == 0x112 && (w & 0xFFF0) == 0xF030) { done = true; Whole(); return 0; } /* a double click on the top */ return Win32.Least(h, m, l, MinWidth, MinHeight, ref done); }); } Frost(); };
         Closing += (_, e) => { if (Application.Current != null && !Application.Current.Dispatcher.HasShutdownStarted) { e.Cancel = true; if (small) Hide(); else Away(Home?.Invoke()); } };
         IsVisibleChanged += (_, _) => { if (!IsVisible) { hiddenAt = DateTime.UtcNow; if (small) { held = aside = false; if (!sinking) flight?.Drop(); } } };
         if (small) DpiChanged += (_, _) => Dispatcher.BeginInvoke(() => { if (IsVisible) Place(); }); // Windows resizes it when it crosses to a monitor with another scale
@@ -69,10 +69,47 @@ sealed class WebWindow : Window
         Width = Math.Max(MinWidth, Math.Min(mine, w - 40)); Height = Math.Max(MinHeight, Math.Min(tall, h - 90));
     }
     bool suited;
+    Win32.Rect? before;
+    /// <summary>Over all of the monitor but the taskbar, or back to where it was. Windows would only do this for a window with a frame.
+    /// It swells on a spring: a picture of it does, while the page takes its new size out of sight.</summary>
+    public async void Whole()
+    {
+        if (flight is { Busy: true } || closing || !IsVisible || WindowState != WindowState.Normal) return;
+        if (!Flies || !(heard || Demo.On)) { Whole(before == null); return; }
+        closing = true; if (!Demo.On) last = null;
+        try { await Task.WhenAny(Photograph(), Task.Delay(250)); } finally { closing = false; }
+        if (!IsVisible || WindowState != WindowState.Normal || !Win32.GetWindowRect(Handle, out var from)) return;
+        var to = before ?? Win32.WorkOf(Handle); before = before == null ? from : null;
+        var (m, k) = (Win32.MonitorOf(Handle), Win32.Scale(Handle)); bool big = before != null, there = false;
+        void Put(int x, int y) => Win32.SetWindowPos(Handle, 0, x, y, to.Width, to.Height, Win32.NoActivate | Win32.NoZOrder);
+        Shape().Fly(from, to, k, new(big ? 110 : 140, big ? 0.6 : 0.68, plain) { Before = last, Logo = last == null, Bounce = m, RoundFrom = big ? 8 : 0, RoundTo = big ? 0 : 8, Wait = heard ? 0.5 : 0, Fade = 0.12 }, () =>
+        {
+            there = true; Win32.Round(Handle, !big); Put(to.Left, to.Top); Put(to.Left, to.Top); // twice: the first may bring it to a monitor with another scale
+            Activate(); view.Focus(); Send("""{"t":"enter"}""");
+        });
+        await Task.Delay(30); // the shape covers it by now
+        if (there) return;
+        Win32.Still(Handle); Put(-30000, -30000); if (!Demo.On) last = null;
+        await Task.Delay(90); if (there) return; // the page lays itself out
+        await Photograph(); if (!there && last is { } now) flight?.Becomes(now);
+    }
+    void Whole(bool yes)
+    {
+        if (yes == (before != null) || WindowState != WindowState.Normal || !Win32.GetWindowRect(Handle, out var now)) return;
+        var to = before ?? Win32.WorkOf(Handle); before = yes ? now : null;
+        Win32.Round(Handle, before == null); Win32.SetWindowPos(Handle, 0, to.Left, to.Top, to.Width, to.Height, Win32.NoActivate | Win32.NoZOrder);
+    }
+    public void Resize(string edge) { if (before == null && flight is not { Busy: true } && WindowState == WindowState.Normal) Win32.StartResize(Handle, edge, MinWidth, MinHeight, Keep); }
     /// <summary>It was moved or resized by hand: the size is for the next start too.</summary>
     void Keep()
     {
-        if (WindowState != WindowState.Normal || Math.Abs(Width - engine.Settings.AppWidth) + Math.Abs(Height - engine.Settings.AppHeight) < 1) return;
+        if (before is { } was && flight is not { Busy: true } && Win32.GetWindowRect(Handle, out var now) && Win32.GetCursorPos(out var at) && (now.Left, now.Top) != (Win32.WorkOf(Handle).Left, Win32.WorkOf(Handle).Top))
+        {
+            // It filled the screen and was dragged away: it is as large as before again, under the mouse.
+            before = null; Win32.Round(Handle);
+            Win32.SetWindowPos(Handle, 0, at.X - (int)((at.X - now.Left) * (double)was.Width / now.Width), now.Top, was.Width, was.Height, Win32.NoActivate | Win32.NoZOrder); return;
+        }
+        if (before != null || WindowState != WindowState.Normal || Math.Abs(Width - engine.Settings.AppWidth) + Math.Abs(Height - engine.Settings.AppHeight) < 1) return;
         engine.Do("set", new { k = "appWidth", v = Width }); engine.Do("set", new { k = "appHeight", v = Height });
     }
 
@@ -80,6 +117,7 @@ sealed class WebWindow : Window
     public Func<Win32.Rect?>? Home;
     /// <summary>The colours of the song, for while there is no picture of the page.</summary>
     public Func<Brush>? Tint;
+    Flight Shape() { if (flight is { Old: true } f) { f.Close(); flight = null; } return flight ??= new(); }
     Flight? flight; internal BitmapSource? last;
     bool Flies => SystemParameters.ClientAreaAnimation;
 
@@ -113,7 +151,7 @@ sealed class WebWindow : Window
         ShowActivated = false; Win32.SetWindowPos(Handle, 0, -30000, -30000, w, h, Win32.NoActivate | Win32.NoZOrder); Show(); ShowActivated = true;
         Win32.SetWindowPos(Handle, 0, -30000, -30000, w, h, Win32.NoActivate | Win32.NoZOrder); Begin();
         if (place.Length > 0) Post(new { t = "show", view = place });
-        (flight ??= new()).Fly(from, to, k, new(185, 1, Tint?.Invoke() ?? plain) { Picture = last, Before = before, Logo = before == null, Seen = p => Math.Clamp((p - 0.12) / 0.4, 0, 1), RoundFrom = before != null ? 10 : Math.Min(from.Width, from.Height) / k / 2, Wait = heard ? 0.5 : 2, Fade = 0.14 }, () =>
+        Shape().Fly(from, to, k, new(185, 1, Tint?.Invoke() ?? plain) { Picture = last, Before = before, Logo = before == null, Seen = p => Math.Clamp((p - 0.12) / 0.4, 0, 1), RoundFrom = before != null ? 10 : Math.Min(from.Width, from.Height) / k / 2, Wait = heard ? 0.5 : 2, Fade = 0.14 }, () =>
         {
             void Put() => Win32.SetWindowPos(Handle, 0, x, y, w, h, Win32.NoActivate | Win32.NoZOrder);
             Put(); Put(); // twice: the first may bring it to a monitor with another scale
@@ -125,36 +163,41 @@ sealed class WebWindow : Window
     public async void Away(Win32.Rect? home)
     {
         if (!IsVisible || flight is { Busy: true } || closing) return;
-        if (home is not { } to || !Flies || WindowState == WindowState.Minimized || !Win32.GetWindowRect(Handle, out var from)) { Hide(); return; }
+        if (home is not { } to || !Flies || WindowState == WindowState.Minimized || !Win32.GetWindowRect(Handle, out var from)) { Hide(); Whole(false); return; }
         closing = true;
         try { await Task.WhenAny(Photograph(), Task.Delay(300)); } finally { closing = false; }
         if (!IsVisible) return;
-        var whole = WindowState == WindowState.Maximized;
         var k = Win32.ScreenAt(from).Scale;
         if (Art?.Invoke() == null)
         {
             // Nothing plays: it becomes the round button.
-            (flight ??= new()).Fly(from, Button(to, k), k, new(225, 1, plain) { Picture = last, Logo = true, RoundTo = 20, Fade = 0.1, Seen = p => Math.Clamp((0.85 - p) / 0.3, 0, 1) }, () => { });
-            Hide(); if (whole) WindowState = WindowState.Normal; return;
+            Shape().Fly(from, Button(to, k), k, new(225, 1, plain) { Picture = last, Logo = true, RoundTo = 20, Fade = 0.1, Seen = p => Math.Clamp((0.85 - p) / 0.3, 0, 1) }, () => { });
+            Hide(); Whole(false); return;
         }
         // It gets dark as it sinks, and the last of it goes down behind the taskbar.
-        (flight ??= new()).Fly(from, to, k, new(225, 1, Tint?.Invoke() ?? plain) { Picture = last, RoundTo = Math.Min(to.Width, to.Height) / k / 2, Floor = to.Top, Fade = 0.06,
+        Shape().Fly(from, to, k, new(225, 1, Tint?.Invoke() ?? plain) { Picture = last, RoundTo = Math.Min(to.Width, to.Height) / k / 2, Floor = to.Top, Fade = 0.06,
             Seen = p => Math.Clamp((0.94 - p) / 0.3, 0, 1), Solid = p => Math.Clamp((1.05 - p) / 0.4, 0, 1) }, () => { });
-        Hide(); if (whole) WindowState = WindowState.Normal;
+        Hide(); Whole(false);
     }
     bool closing;
     /// <summary>The round button, which stands at the right end of the place for the bar.</summary>
     static Win32.Rect Button(Win32.Rect on, double k) { var side = (int)Math.Min(40 * k, on.Height); return new() { Left = on.Right - side, Right = on.Right, Top = on.Bottom - side, Bottom = on.Bottom }; }
 
+    /// <summary>What the window looks like. In front of all others it is simply taken off the screen; out of sight the browser has to draw it.</summary>
     async Task Photograph()
     {
         if (view.CoreWebView2 is not { } core) return;
         try
         {
-            using var png = new MemoryStream(); await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, png); png.Position = 0;
-            var b = new BitmapImage(); b.BeginInit(); b.CacheOption = BitmapCacheOption.OnLoad; b.StreamSource = png; b.EndInit(); b.Freeze(); last = b;
+            if (Win32.GetForegroundWindow() == Handle && Win32.GetWindowRect(Handle, out var me) && me.Left > -20000 && await Task.Run(() => Win32.Grab(me)) is { } seen) { last = seen; return; }
+            var said = await core.CallDevToolsProtocolMethodAsync("Page.captureScreenshot", """{"format":"png","optimizeForSpeed":true}""");
+            last = await Task.Run(() => // not where the shapes are drawn: that would stutter
+            {
+                using var d = JsonDocument.Parse(said); using var png = new MemoryStream(d.RootElement.GetProperty("data").GetBytesFromBase64());
+                var b = new BitmapImage(); b.BeginInit(); b.CacheOption = BitmapCacheOption.OnLoad; b.StreamSource = png; b.EndInit(); b.Freeze(); return b;
+            });
         }
-        catch (Exception e) when (e is System.Runtime.InteropServices.COMException or InvalidOperationException or NotSupportedException or FileFormatException) { }
+        catch (Exception e) when (e is System.Runtime.InteropServices.COMException or InvalidOperationException or NotSupportedException or FileFormatException or JsonException or KeyNotFoundException or ArgumentException) { }
     }
 
     public void Open(string place)
@@ -198,12 +241,12 @@ sealed class WebWindow : Window
         Post(new { t = "show", tool, wide });
     }
 
-    public void Fit(int width, int height)
+    public void Fit(int width, int height, string looks = "")
     {
         if (width < 200 || height < 40) return;
         (Width, Height) = (width * zoom, height * zoom);
         if (key != null) { sizes[key] = height; if (coming) Launch(); }
-        if (held) Turn(); else if (!aside) Place();
+        if (held) Turn(looks); else if (!aside) Place();
     }
 
     // ---- The card and the panel: a shape comes up first, the window takes its place, and what is in it appears one after the other.
@@ -235,7 +278,7 @@ sealed class WebWindow : Window
         // Nothing plays: the search box comes out of the round button itself.
         var art = Art?.Invoke(); button = card && art == null;
         if (button) from = Button(anchor, k);
-        (flight ??= new()).Fly(from, to, k, button ? new(200, 0.84, plain) { Wait = 0.4, RoundFrom = 20, RoundTo = 22, Solid = p => Math.Clamp(p / 0.12, 0, 1) } : card
+        Shape().Fly(from, to, k, button ? new(200, 0.84, plain) { Wait = 0.4, RoundFrom = 20, RoundTo = 22, Solid = p => Math.Clamp(p / 0.12, 0, 1) } : card
             ? new(210, 0.72, Tint?.Invoke() ?? plain) { Art = art, Floor = anchor.Top, Wait = 0.4, Solid = p => Math.Clamp(p / 0.2, 0, 1) }
             : new(380, 1, plain) { Wait = 0.4, Solid = p => Math.Clamp(p / 0.7, 0, 1) }, () =>
         {
@@ -246,34 +289,44 @@ sealed class WebWindow : Window
     }
 
     /// <summary>The page is about to look different. Its picture is laid over it, so that nobody sees the change itself.</summary>
-    async Task<bool> Hold()
+    internal async Task<bool> Hold()
     {
         if (mode != "pop" || !IsVisible || !Flies || coming || flight is { Busy: true }) return false;
-        last = null; await Task.WhenAny(Photograph(), Task.Delay(200));
+        if (!Demo.On) last = null; await Task.WhenAny(Photograph(), Task.Delay(200));
         if (last == null || !IsVisible || flight is { Busy: true } || !Win32.GetWindowRect(Handle, out var me)) return false;
         var (m, k) = Win32.ScreenAt(anchor);
         var area = new Win32.Rect { Left = Math.Max(m.Left, me.Right - (int)(980 * k * zoom)), Top = m.Top, Right = Math.Min(m.Right, me.Right + (int)(330 * k)), Bottom = anchor.Top };
-        (flight ??= new()).Cover(me, area.Around(me), k, new(1, 1, plain) { Picture = last, Stretched = false, Seen = _ => 1 });
+        Shape().Cover(me, area.Around(me), k, new(1, 1, plain) { Picture = last, Stretched = false, Seen = _ => 1 });
         key = null; held = true; await Task.Delay(25);
         return true;
     }
 
-    /// <summary>From the size it had to the one it gets now.</summary>
-    void Turn()
+    /// <summary>What each page and each set of columns looked like last, to have something to show at once.</summary>
+    readonly Dictionary<string, BitmapSource> shots = [];
+
+    /// <summary>From the size it had to the one it gets now. What is new fades in while the shape is on its way, not after it.</summary>
+    async void Turn(string looks)
     {
         held = false;
         if (flight is not { Busy: true } f) { Place(); return; }
         var (to, _) = Spot(); aside = true;
         // Out of sight meanwhile, but not hidden: that would take the keyboard from it.
         Win32.SetWindowPos(Handle, 0, -30000, -30000, to.Width, to.Height, Win32.NoActivate | Win32.NoZOrder);
-        var wider = turn == "col";
-        f.Go(to, new(wider ? 190 : 300, wider ? 0.9 : 1, plain) { Picture = last, Stretched = false, Wait = 0.4, Seen = p => wider ? 1 : Math.Clamp(1 - p / 0.45, 0, 1) }, () =>
+        var wider = turn == "col"; var there = false;
+        f.Go(to, new(wider ? 150 : 220, wider ? 0.88 : 0.95, plain) { Picture = last, Stretched = false, Wait = 0.4, Seen = p => wider ? 1 : Math.Clamp(1 - p / 0.6, 0, 1) }, () =>
         {
-            aside = false; if (!IsVisible) return;
+            there = true; aside = false; if (!IsVisible) return;
             Place(); Place(); Send("""{"t":"enter"}""");
         });
+        if (shots.GetValueOrDefault(looks) is { } old && Math.Abs((double)old.PixelWidth / old.PixelHeight - (double)to.Width / to.Height) < 0.01) f.Becomes(old);
+        await Task.Delay(40); // the page lays itself out
+        if (there || !aside) return;
+        if (!Demo.On) last = null;
+        await Photograph();
+        if (last is not { } now) return;
+        shots[looks] = now; if (!there && aside) f.Becomes(now);
     }
-    string turn = "";
+    internal string turn = "";
 
     /// <summary>Goes out in an eighth of a second.</summary>
     public void Leave()
@@ -305,11 +358,11 @@ sealed class WebWindow : Window
         if (!button)
         {
             int w = (int)(me.Width * 0.72), h = (int)(me.Height * 0.2), mid = (me.Left + me.Right) / 2, low = me.Bottom + (int)(40 * k);
-            (flight ??= new()).Fly(me, new() { Left = mid - w / 2, Right = mid - w / 2 + w, Top = low - h, Bottom = low }, k, new(1, 1, Tint?.Invoke() ?? plain) { Picture = last, Lasts = 0.28, Floor = anchor.Top, Fade = 0.03,
+            Shape().Fly(me, new() { Left = mid - w / 2, Right = mid - w / 2 + w, Top = low - h, Bottom = low }, k, new(1, 1, Tint?.Invoke() ?? plain) { Picture = last, Lasts = 0.28, Floor = anchor.Top, Fade = 0.03,
                 RoundFrom = 10, RoundTo = 14, Seen = p => Math.Clamp(1.15 - p, 0, 1), Solid = p => Math.Clamp((1 - p) / 0.45, 0, 1) }, () => { });
             Sink(); return;
         }
-        (flight ??= new()).Fly(me, Button(anchor, k), k, new(420, 1, plain) { Picture = last, RoundFrom = 22, RoundTo = 20, Fade = 0.06, Seen = p => Math.Clamp(1 - p / 0.4, 0, 1), Solid = p => Math.Clamp((1.05 - p) / 0.25, 0, 1) }, () => { });
+        Shape().Fly(me, Button(anchor, k), k, new(420, 1, plain) { Picture = last, RoundFrom = 22, RoundTo = 20, Fade = 0.06, Seen = p => Math.Clamp(1 - p / 0.4, 0, 1), Solid = p => Math.Clamp((1.05 - p) / 0.25, 0, 1) }, () => { });
         Sink();
     }
 

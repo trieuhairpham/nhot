@@ -99,6 +99,8 @@ public class SourceTests
 
     [Theory, InlineData("videos.json"), InlineData("mix.json"), InlineData("top.json"), InlineData("playlist.json")]
     public void Reads_videos(string file) => Sound(InnerTube.ParseTracks(Fixture(file)), 10);
+    [Theory, InlineData("videos.json"), InlineData("top.json")]
+    public void Knows_what_a_card_shows(string file) { var t = InnerTube.ParseTracks(Fixture(file)); Assert.All(t, x => Assert.Contains("lượt xem", x.Info)); Assert.All(t, x => Assert.StartsWith("https://", x.Face)); }
     [Fact] public void Reads_a_channel()
     {
         var p = InnerTube.ParsePage(Fixture("channel.json"));

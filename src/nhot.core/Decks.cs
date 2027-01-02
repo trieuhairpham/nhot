@@ -2,19 +2,20 @@ using System.Globalization;
 
 namespace Nhot.Core;
 
-/// <summary>A browser page nobody sees. It is used for one song and then destroyed.</summary>
+/// <summary>A browser page that plays one song and is then destroyed. Nobody sees it unless its video is being watched.</summary>
 public interface IPage
 {
     void Go(string video);
     void Run(string script);
     bool Muted { set; }
+    bool Seen { set; }
     /// <summary>Destroys the page and everything that sounds in it, at once. It is not asked to leave: a page may refuse that.</summary>
     void Kill();
     event Action<PageReport>? Said;
     event Action<string>? Failed;
 }
 
-public record PageReport(double Position, double Duration, bool Playing, bool Ad, bool Ended, bool Own, bool? SignedIn = null);
+public record PageReport(double Position, double Duration, bool Playing, bool Ad, bool Ended, bool Own, bool? SignedIn = null, double Rate = 1);
 
 /// <summary>Two places for a song, so that one can fade into the next. Outside of a fade only one of them can be heard.</summary>
 public sealed class Decks : IPlayer
@@ -39,7 +40,12 @@ public sealed class Decks : IPlayer
         if (over > 0 && off.Playing) { fade = over; faded = 0; Fading = true; } else off.Unload(); // the old song is gone before the new one starts
         on.Volume(Fading ? 0 : volume);
         if (!on.Start(t.Id, at)) on.Load(t.Id, at, play: true);
+        Watch(watched);
     }
+
+    bool watched;
+    /// <summary>Is the video being watched? Of two songs that overlap it is the new one's. Call it again whenever its place has changed.</summary>
+    public void Watch(bool yes) { watched = yes; off.Seen(false); on.Seen(yes); }
 
     public void Cue(Track t) { if (!Fading) { off.Volume(0); off.Load(t.Id, 0, play: false); } }
     public void Pause() { EndFade(); on.Play(false); }
@@ -78,7 +84,7 @@ public sealed class Decks : IPlayer
             Unload();
             (id, from, wanted, since) = (track, at, play, now());
             var p = page = make();
-            p.Muted = !play;
+            p.Muted = !play; if (seen) p.Seen = true;
             p.Said += r => { if (p == page) Hear(r); };
             p.Failed += e => { if (p == page) Report?.Invoke(new(id, 0, 0, false, Error: e)); };
             p.Go(track);
@@ -102,6 +108,8 @@ public sealed class Decks : IPlayer
         }
 
         public void Play(bool yes) { wanted = yes; since = now(); if (page != null) page.Muted = !yes; Tell(play: true); }
+        bool seen;
+        public void Seen(bool yes) { if (!yes && !seen) return; seen = yes; if (page != null) page.Seen = yes; }
         public void Volume(double v) { level = v; Tell(volume: true); }
         public void Seek(double to) { from = to; Tell(seek: true); }
 
@@ -120,7 +128,7 @@ public sealed class Decks : IPlayer
             Playing = r.Playing;
             if (!r.Own && !r.Ad) return;
             if (Playing) heard = true;
-            Report?.Invoke(new(id, r.Position, r.Duration, r.Playing, r.Ad, r.Ended, SignedIn: r.SignedIn));
+            Report?.Invoke(new(id, r.Position, r.Duration, r.Playing, r.Ad, r.Ended, SignedIn: r.SignedIn, Rate: r.Rate));
         }
 
         void Tell(bool volume = false, bool play = false, bool seek = false)

@@ -66,6 +66,48 @@ public partial class InnerTube(HttpClient http)
         return page;
     }
 
+    /// <summary>The video and the list that a link to YouTube names, in any of the ways it is written; null when it is no such link.</summary>
+    public static (string Video, string List)? Link(string text)
+    {
+        text = text.Trim(); if (text.Length == 0 || text.Any(char.IsWhiteSpace)) return null;
+        if (!Uri.TryCreate(text.Contains("://") ? text : "https://" + text, UriKind.Absolute, out var u) || u.Scheme is not ("http" or "https")) return null;
+        var host = Regex.Replace(u.Host.ToLowerInvariant(), @"^(www|m|music)\.", ""); if (host is not ("youtube.com" or "youtu.be" or "youtube-nocookie.com")) return null;
+        string Asked(string k) => Regex.Match(u.Query, $@"[?&]{k}=([\w-]+)") is { Success: true } q ? q.Groups[1].Value : "";
+        var path = Regex.Match(u.AbsolutePath, host == "youtu.be" ? @"^/([\w-]{11})(?:/|$)" : @"^/(?:shorts|live|embed|v)/([\w-]{11})(?:/|$)");
+        var video = path.Success ? path.Groups[1].Value : Asked("v"); if (video.Length != 11) video = "";
+        var list = Asked("list"); return video.Length + list.Length > 0 ? (video, list) : null;
+    }
+
+    /// <summary>What a link to YouTube plays: its list and where in it to begin, or only the one video.</summary>
+    public async Task<(string Name, List<Track> Tracks, int At)> Follow(string video, string list, CancellationToken ct = default)
+    {
+        if (list is "WL" or "LL" or "LM") throw new FormatException("Danh sách này chỉ mình bạn xem được nên nhot không đọc được. Hãy dùng playlist công khai hoặc không công khai.");
+        if (list.Length == 0) // the video stands first in the mix that YouTube makes of it
+            return await Mix(video, "RD" + video, 1, ct) is var (_, one) && one.Find(t => t.Id == video) is { } it ? (it.Title, [it], 0) : ("", [], 0);
+        string name; List<Track> tracks;
+        if (list.StartsWith("RD") && !list.StartsWith("RDCLAK")) (name, tracks) = await Mix(video, list, 3, ct);
+        else { var page = await Open("VL" + list, ct); (name, tracks) = (page.Title, page.Tracks); }
+        return (name.Length > 0 ? name : "YouTube", tracks, Math.Max(0, tracks.FindIndex(t => t.Id == video)));
+    }
+
+    /// <summary>A mix has no end and no page of its own: it comes some 25 videos at a time, beside the one that plays.</summary>
+    async Task<(string Name, List<Track> Tracks)> Mix(string video, string list, int times, CancellationToken ct)
+    {
+        var name = ""; var tracks = new List<Track>();
+        for (var i = 0; i < times; i++)
+        {
+            var ask = new Dictionary<string, object> { ["playlistId"] = list }; if (video.Length > 0) ask["videoId"] = video;
+            JsonElement beside;
+            try { var root = await Post("next", ask, ct); beside = Walk(root, all: true).Where(x => x.Item1 == "playlist" && Str(x.Item2, "title") != null).Select(x => x.Item2).FirstOrDefault(); }
+            catch (HttpRequestException) when (tracks.Count > 0) { break; } // what there is will do
+            if (beside.ValueKind != JsonValueKind.Object) break;
+            if (name.Length == 0) name = Regex.Replace(Str(beside, "title") ?? "", @"^Danh sách kết hợp\s*[–-]\s*", "");
+            var got = ParseTracks(beside).Where(t => tracks.All(x => x.Id != t.Id)).ToList(); if (got.Count == 0) break;
+            tracks.AddRange(got); video = got[^1].Id;
+        }
+        return (name, tracks);
+    }
+
     // ---------------------------------------------------------------- reading the answers
 
     /// <summary>Every video on a page that has a length. Live ones have none, and cannot be sought or mixed.</summary>
@@ -126,14 +168,22 @@ public partial class InnerTube(HttpClient http)
         var by = Parts(r).Where(p => Walk(p, all: true).Any(x => x.Item1 == "browseId")).Select(Part).FirstOrDefault()
             ?? Lines(r).FirstOrDefault(x => !x.Contains("lượt xem") && !x.Contains("trước") && !x.Contains("người xem"))
             ?? Str(Path(r, "metadata", "lockupMetadataViewModel", "image", "decoratedAvatarViewModel"), "a11yLabel")?.Replace("Chuyển đến kênh ", "") ?? "";
-        return new(id, Title(r), Name(by), "", Still(id), Badges(r).Select(Fmt.Parse).FirstOrDefault(x => x > 0));
+        return new(id, Title(r), Name(by), "", Still(id), Badges(r).Select(Fmt.Parse).FirstOrDefault(x => x > 0))
+        {
+            Info = string.Join(" · ", Lines(r).Where(x => x.Contains("lượt xem") || x.EndsWith("trước") || x.Contains(" view") || x.EndsWith(" ago"))),
+            Face = Picture(Path(r, "metadata", "lockupMetadataViewModel", "image")),
+        };
     }
 
     static Track? Video(JsonElement r)
     {
         if (Str(r, "videoId") is not { } id) return null;
         var by = Text(Path(r, "ownerText")); if (by.Length == 0) by = Text(Path(r, "shortBylineText")); if (by.Length == 0) by = Text(Path(r, "longBylineText"));
-        return new(id, Text(Path(r, "title")), Name(by), "", Still(id), Fmt.Parse(Text(Path(r, "lengthText"))));
+        return new(id, Text(Path(r, "title")), Name(by), "", Still(id), Fmt.Parse(Text(Path(r, "lengthText"))))
+        {
+            Info = string.Join(" · ", new[] { Text(Path(r, "shortViewCountText")), Text(Path(r, "publishedTimeText")) }.Where(x => x.Length > 0)),
+            Face = Picture(Path(r, "channelThumbnailSupportedRenderers")),
+        };
     }
 
     /// <summary>The channel's name without what only channels have.</summary>

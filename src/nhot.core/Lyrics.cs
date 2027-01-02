@@ -131,14 +131,22 @@ public partial class LyricsSource(HttpClient http)
             var t = Fold(BracketsOut(h.Track ?? "")); foreach (var a in Singers(h.Artist ?? "").Concat(singers)) if (t != a) t = Regex.Replace((" " + t + " ").Replace(" " + a + " ", " ").Trim(), " +", " ");
             return t.Length > 3 && names.Select(n => Fold(BracketsOut(n))).Any(f => t == f || (Within(t, f) || Within(f, t)) && Math.Min(t.Length, f.Length) >= 0.7 * Math.Max(t.Length, f.Length));
         }
+        static double Begins(Hit h) => Lyrics.Parse(h.Synced!)?.Lines.FirstOrDefault(l => l.Text.Length > 0)?.Start ?? 0;
         static bool One(string a, string b) => a == b || b.Length > 2 && Within(a, b) || a.Length > 2 && Within(b, a);
         bool Theirs(Hit h) => Singers(h.Artist ?? "").Any(a => singers.Any(b => One(a, b)) || a.Length > 2 && Within(whole, a));
         Hit? Pick(List<Hit> from)
         {
             var good = from.Where(h => h.Synced?.Length > 0 && Kinds(h.Track ?? "").SetEquals(made)).ToList();
-            return good.Where(h => Theirs(h) && Exact(h) && Off(h) < 8).MinBy(Off) ?? good.Where(h => Theirs(h) && Near(h) && Off(h) < 4).MinBy(Off)
+            return Agreed(good.Where(h => Theirs(h) && Exact(h) && Off(h) < 3)) ?? Agreed(good.Where(h => Theirs(h) && Near(h) && Off(h) < 3))
                 // Nobody is named, or only the channel that put it up: then it takes a title that few songs share, to the second.
                 ?? good.Where(h => duration > 0 && h.Duration > 0 && Exact(h) && Off(h) < 1.5 && Fold(BracketsOut(h.Track!)).Split(' ').Length >= 3).MinBy(Off);
+            // Several people timed the same recording, and some of them badly: the one in the middle is right more often than the first.
+            Hit? Agreed(IEnumerable<Hit> those)
+            {
+                var all = those.ToList(); if (duration <= 0 || all.Count < 3) return all.MinBy(Off);
+                var least = all.Min(Off); var close = all.Where(h => Off(h) <= least + 1).OrderBy(Begins).ToList();
+                return close.Count < 3 ? close.MinBy(Off) : close[close.Count / 2];
+            }
         }
         if (!cache.TryGetValue(key, out var hits))
         {

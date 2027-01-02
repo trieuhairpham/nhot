@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Nhot.Core;
 using Xunit;
 
@@ -30,6 +31,80 @@ public class EngineTests : IDisposable
     public void Dispose() => Directory.Delete(dir, true);
     void At(string id, double pos, double dur = 200, bool playing = true) => e.Status(new(id, pos, dur, playing));
     void All(params string[] ids) => e.Do("playAll", new { tracks = ids.Select(i => T(i)) });
+
+    async Task<Page> Home(bool again = false)
+    {
+        var m = JsonSerializer.SerializeToElement(new { a = "open", id = "home", again });
+        return (Page)JsonSerializer.SerializeToElement(await e.Handle("open", m), Engine.Json).GetProperty("data").Deserialize<Page>(Engine.Json)!;
+    }
+    static JsonElement Videos() => JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "fixtures", "videos.json"))).RootElement;
+
+    [Fact] public async Task The_home_page_is_the_accounts_own_and_says_why_when_it_is_not()
+    {
+        (bool, JsonElement)? page = null; var read = 0; e.Suggested = () => { read++; return Task.FromResult(page); };
+        Assert.Equal("failed", (await Home()).How);
+        page = (false, Videos()); var h = await Home(); Assert.Equal("out", h.How); Assert.Empty(h.Tracks); Assert.False(e.SignedIn);
+        await Home(); Assert.Equal(2, read); // it knows that for half an hour
+        e.Account(true); page = (true, Videos()); h = await Home(); Assert.Equal("", h.How); Assert.NotEmpty(h.Tracks); Assert.Equal(3, read);
+        page = (true, JsonDocument.Parse("[]").RootElement); h = await Home(); Assert.NotEmpty(h.Tracks); // still the same half hour
+        h = await Home(again: true); Assert.Equal("empty", h.How); Assert.Equal(4, read);
+    }
+
+    [Fact] public async Task Signing_in_while_the_home_page_is_read_reads_it_anew()
+    {
+        var first = new TaskCompletionSource<(bool, JsonElement)?>(); var read = 0;
+        e.Suggested = () => ++read == 1 ? first.Task : Task.FromResult<(bool, JsonElement)?>((true, Videos()));
+        var h = Home(); e.Account(true); first.SetResult((false, Videos()));
+        Assert.NotEmpty((await h).Tracks); Assert.Equal(2, read); Assert.True(e.SignedIn);
+    }
+
+    [Fact] public async Task The_page_keeps_the_speed_of_the_video()
+    {
+        var states = new List<JsonElement>(); e.Send += x => { var d = JsonDocument.Parse(x).RootElement; if (d.GetProperty("t").GetString() == "state") states.Add(d); };
+        All("a"); e.Status(new("a", 10, 200, true, Rate: 2)); e.Flush(); await Task.Delay(300); e.Flush(); e.Flush(); // suggestions and words have been looked for
+        Assert.Equal(2, states[^1].GetProperty("rate").GetDouble()); var n = states.Count;
+        now = now.AddSeconds(3); e.Status(new("a", 16, 200, true, Rate: 2)); e.Flush(); Assert.Equal(n, states.Count); // just where the page thinks it is
+        now = now.AddSeconds(3); e.Status(new("a", 20, 200, true, Rate: 2)); e.Flush(); Assert.Equal(n + 1, states.Count); // it was held up
+        Assert.Equal(20, states[^1].GetProperty("pos").GetDouble());
+        now = now.AddSeconds(1); e.Status(new("a", 22, 200, true)); e.Flush(); Assert.Equal(1, states[^1].GetProperty("rate").GetDouble());
+    }
+
+    [Fact] public void Words_are_moved_for_one_song_only()
+    {
+        All("a", "b"); At("a", 1); e.Flush(); e.Do("set", new { k = "lyricOffset", v = -1.5 }); Assert.Equal(-1.5, e.Settings.LyricOffset);
+        e.Do("next"); e.Flush(); Assert.Equal(0, e.Settings.LyricOffset);
+        All("a"); e.Flush(); Assert.Equal(-1.5, e.Settings.LyricOffset);
+    }
+
+    class Tube(List<string> asked) : HttpMessageHandler
+    {
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage r, CancellationToken c)
+        {
+            if (!r.RequestUri!.Host.StartsWith("youtubei")) throw new HttpRequestException("offline");
+            asked.Add(r.RequestUri.AbsolutePath.Split('/')[^1] + " " + await r.Content!.ReadAsStringAsync(c));
+            return new(System.Net.HttpStatusCode.OK) { Content = new StringContent(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "fixtures", r.RequestUri.AbsolutePath.EndsWith("next") ? "mix.json" : "playlist.json"))) };
+        }
+    }
+
+    [Fact] public async Task A_link_to_a_list_on_YouTube_is_kept_and_played()
+    {
+        var asked = new List<string>(); var h = new HttpClient(new Tube(asked));
+        var x = new Engine(new Library(dir), player, new InnerTube(h), h, () => now);
+        async Task<JsonElement> Do(string a, string text) => JsonSerializer.SerializeToElement(await x.Handle(a, JsonSerializer.SerializeToElement(new { text })), Engine.Json);
+        var r = await Do("import", "https://youtu.be/FN7ALfpGxiI?list=RDFN7ALfpGxiI");
+        Assert.True(r.GetProperty("ok").GetBoolean()); Assert.True(r.GetProperty("plays").GetBoolean()); Assert.True(r.GetProperty("count").GetInt32() > 5);
+        Assert.Contains("FN7ALfpGxiI", asked[0]); Assert.Contains("RDFN7ALfpGxiI", asked[0]); Assert.StartsWith("next", asked[0]);
+        Assert.Single(x.Lib.Data.Playlists); Assert.DoesNotContain("kết hợp", x.Lib.Data.Playlists[0].Name); Assert.True(x.Loading); Assert.NotEmpty(x.Queue.Next);
+        asked.Clear(); r = await Do("link", "youtube.com/playlist?list=PLabc"); Assert.True(r.GetProperty("ok").GetBoolean()); Assert.Contains("VLPLabc", asked[0]); Assert.Single(x.Lib.Data.Playlists);
+        r = await Do("link", "https://www.youtube.com/playlist?list=WL"); Assert.Contains("chỉ mình bạn", r.GetProperty("why").GetString());
+    }
+
+    [Theory]
+    [InlineData("https://youtu.be/XYzWM2MFGwg?list=RDgBACwYxyheg", "XYzWM2MFGwg", "RDgBACwYxyheg")] [InlineData("https://www.youtube.com/watch?v=L_z9YHX5ous&list=PL1-_a&index=3", "L_z9YHX5ous", "PL1-_a")]
+    [InlineData("music.youtube.com/playlist?list=OLAK5uy_x", "", "OLAK5uy_x")] [InlineData(" https://youtube.com/shorts/L_z9YHX5ous?si=abc ", "L_z9YHX5ous", "")] [InlineData("https://m.youtube.com/watch?v=L_z9YHX5ous", "L_z9YHX5ous", "")]
+    public void Links_are_read_however_they_are_written(string link, string video, string list) => Assert.Equal((video, list), InnerTube.Link(link));
+    [Theory] [InlineData("https://youtube.com/@kenh")] [InlineData("https://notyoutube.com/watch?v=L_z9YHX5ous")] [InlineData("Sơn Tùng - youtu.be")] [InlineData("")] [InlineData("https://open.spotify.com/playlist/1")]
+    public void Other_links_are_left_alone(string link) => Assert.Null(InnerTube.Link(link));
 
     [Fact] public void Cues_then_fades_into_the_next()
     {

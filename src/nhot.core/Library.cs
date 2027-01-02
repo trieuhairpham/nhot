@@ -77,6 +77,8 @@ public class LibraryData
     public Session Session { get; set; } = new();
     public Settings Settings { get; set; } = new();
     public List<Track> Liked { get; set; } = [];
+    /// <summary>By how much the words were moved by hand, song by song.</summary>
+    public Dictionary<string, double> LyricOffsets { get; set; } = [];
     public List<Playlist> Playlists { get; set; } = [];
     public Dictionary<string, Played> Plays { get; set; } = [];
     public Dictionary<string, DateTime> Dismissed { get; set; } = [];

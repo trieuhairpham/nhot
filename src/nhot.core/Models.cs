@@ -6,6 +6,10 @@ public record Track(string Id, string Title, string Artist, string Album = "", s
 {
     /// <summary>Why the track was suggested. Empty for anything the listener picked.</summary>
     public string Reason { get; init; } = "";
+    /// <summary>How often it was seen and how old it is, in YouTube's words.</summary>
+    public string Info { get; init; } = "";
+    /// <summary>The picture of the channel.</summary>
+    public string Face { get; init; } = "";
     [JsonIgnore] public string Subtitle => Reason.Length > 0 ? $"{Artist} · {Reason}" : Artist;
     [JsonIgnore] public string Length => Duration > 0 ? Fmt.Time(Duration) : "";
 }
@@ -15,7 +19,11 @@ public enum Kind { Song, Album, Artist, Playlist }
 /// <summary>An album, an artist or a playlist: something that opens onto a list of tracks.</summary>
 public record Collection(string Id, Kind Kind, string Title, string Subtitle, string Cover);
 
-public record Page(string Title, string Subtitle, string Cover, List<Track> Tracks, List<Collection> More);
+public record Page(string Title, string Subtitle, string Cover, List<Track> Tracks, List<Collection> More)
+{
+    /// <summary>Why the home page has no videos of one's own: "out" (nobody is signed in), "empty" (YouTube suggests nothing) or "failed".</summary>
+    public string How { get; init; } = "";
+}
 
 public static class Fmt
 {

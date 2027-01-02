@@ -23,23 +23,15 @@ static class Win32
     [DllImport("user32")] static extern int GetDpiForWindow(nint h);
     [DllImport("user32")] public static extern bool RegisterHotKey(nint h, int id, uint mods, uint key);
     [DllImport("user32")] public static extern bool AddClipboardFormatListener(nint h);
-    [DllImport("user32")] static extern bool ReleaseCapture();
-    [DllImport("user32")] static extern bool PostMessage(nint h, int m, nint w, nint l);
-    [DllImport("user32")] static extern bool GetCursorPos(out Spot p);
+    [DllImport("user32")] public static extern bool GetCursorPos(out Spot p);
     [StructLayout(LayoutKind.Sequential)] struct MinMax { public Spot Spare, Size, At, Least, Most; }
 
-    /// <summary>For a window that can be resized but draws everything itself: no frame around it, and when it is maximized it leaves the taskbar free.</summary>
-    public static nint Frameless(nint h, int m, nint w, nint l, double leastWidth, double leastHeight, ref bool handled)
+    /// <summary>How small a window may get.</summary>
+    public static nint Least(nint h, int m, nint l, double width, double height, ref bool handled)
     {
-        if (m == 0x83 && w != 0) { handled = true; return 0; } // WM_NCCALCSIZE: all of it is ours
         if (m != 0x24) return 0; // WM_GETMINMAXINFO
-        var i = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
-        if (!GetMonitorInfo(MonitorFromWindow(h, 2), ref i)) return 0;
         var (x, k) = (Marshal.PtrToStructure<MinMax>(l), Scale(h));
-        var hides = i.Work.Height == i.Monitor.Height ? 2 : 0; // a taskbar that hides itself must be able to come up
-        x.At = new() { X = i.Work.Left - i.Monitor.Left, Y = i.Work.Top - i.Monitor.Top };
-        x.Size = new() { X = i.Work.Width, Y = i.Work.Height - hides };
-        x.Least = new() { X = (int)(leastWidth * k), Y = (int)(leastHeight * k) };
+        x.Least = new() { X = (int)(width * k), Y = (int)(height * k) };
         Marshal.StructureToPtr(x, l, false); handled = true; return 0;
     }
     [DllImport("user32")] public static extern bool SetForegroundWindow(nint h);
@@ -60,9 +52,37 @@ static class Win32
         SetWindowLongPtr(h, exStyle, GetWindowLongPtr(h, exStyle) | 0x80 | (noActivate ? 0x08000000 : 0));
     }
 
+    [DllImport("dwmapi")] static extern int DwmIsCompositionEnabled(out bool yes);
+    /// <summary>Windows puts the screen together from glass. Not so under Wine, where nhot is tried out.</summary>
+    public static bool Composed => !NativeLibrary.TryGetExport(NativeLibrary.Load("ntdll"), "wine_get_version", out _) && DwmIsCompositionEnabled(out var yes) == 0 && yes;
+    public static void NoBorder(nint h) { var v = unchecked((int)0xFFFFFFFE); DwmSetWindowAttribute(h, 34, ref v, 4); }
+
+    [DllImport("user32")] static extern nint GetDC(nint h);
+    [DllImport("user32")] static extern int ReleaseDC(nint h, nint dc);
+    [DllImport("gdi32")] static extern nint CreateCompatibleDC(nint dc);
+    [DllImport("gdi32")] static extern nint CreateCompatibleBitmap(nint dc, int w, int h);
+    [DllImport("gdi32")] static extern nint SelectObject(nint dc, nint o);
+    [DllImport("gdi32")] static extern bool DeleteObject(nint o);
+    [DllImport("gdi32")] static extern bool DeleteDC(nint dc);
+    [DllImport("gdi32")] static extern bool BitBlt(nint to, int x, int y, int w, int h, nint from, int fx, int fy, uint how);
+    /// <summary>A part of the screen as it is seen now. It takes a few milliseconds where a browser needs a quarter of a second for its picture.</summary>
+    public static System.Windows.Media.Imaging.BitmapSource? Grab(Rect r)
+    {
+        nint screen = GetDC(0), dc = CreateCompatibleDC(screen), map = CreateCompatibleBitmap(screen, r.Width, r.Height), was = SelectObject(dc, map);
+        try
+        {
+            if (map == 0 || !BitBlt(dc, 0, 0, r.Width, r.Height, screen, r.Left, r.Top, 0x00CC0020)) return null;
+            SelectObject(dc, was);
+            var b = System.Windows.Interop.Imaging.CreateBitmapSourceFromHBitmap(map, 0, System.Windows.Int32Rect.Empty, System.Windows.Media.Imaging.BitmapSizeOptions.FromEmptyOptions());
+            b.Freeze(); return b;
+        }
+        catch (Exception e) when (e is COMException or ArgumentException or OutOfMemoryException) { return null; }
+        finally { SelectObject(dc, was); DeleteObject(map); DeleteDC(dc); ReleaseDC(0, screen); }
+    }
+
     /// <summary>A title bar in the dark of the rest.</summary>
     public static void Dark(nint h) { var v = 1; DwmSetWindowAttribute(h, 20, ref v, 4); }
-    public static void Round(nint h) { var v = 2; DwmSetWindowAttribute(h, 33, ref v, 4); }
+    public static void Round(nint h, bool yes = true) { var v = yes ? 2 : 1; DwmSetWindowAttribute(h, 33, ref v, 4); }
     [StructLayout(LayoutKind.Sequential)] struct Accent { public int State, Flags; public uint Color; public int Animation; }
     [StructLayout(LayoutKind.Sequential)] struct Composition { public int What; public nint Data; public int Size; }
     [DllImport("user32")] static extern int SetWindowCompositionAttribute(nint h, ref Composition c);
@@ -89,6 +109,8 @@ static class Win32
         SetLayeredWindowAttributes(h, 0, (byte)(how * 255), 2);
     }
     public static double Scale(nint h) => GetDpiForWindow(h) is > 0 and var d ? d / 96.0 : 1;
+    /// <summary>The monitor without its taskbar. One that hides itself must still be able to come up.</summary>
+    public static Rect WorkOf(nint h) { var i = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() }; GetMonitorInfo(MonitorFromWindow(h, 2), ref i); if (i.Work.Height == i.Monitor.Height) i.Work.Bottom -= 2; return i.Work; }
     public static Rect MonitorOf(nint h) { var i = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() }; GetMonitorInfo(MonitorFromWindow(h, 2), ref i); return i.Monitor; }
 
     [DllImport("user32")] static extern nint MonitorFromRect(ref Rect r, int flags);
@@ -101,12 +123,38 @@ static class Win32
         return (i.Monitor, GetDpiForMonitor(m, 0, out var x, out _) == 0 && x > 0 ? x / 96.0 : 1);
     }
 
-    public static void StartResize(nint h, string edge)
+    [DllImport("user32")] static extern short GetAsyncKeyState(int key);
+    /// <summary>Resizes the window for as long as the button is held. Windows would do it too, but then it also draws a grey frame that shows through the glass.</summary>
+    public static void StartResize(nint h, string edge, double leastWidth, double leastHeight, Action done)
     {
-        var hit = edge switch { "w" => 10, "e" => 11, "n" => 12, "nw" => 13, "ne" => 14, "s" => 15, "sw" => 16, "se" => 17, _ => 0 };
-        if (hit == 0) return;
-        GetCursorPos(out var at); ReleaseCapture();
-        PostMessage(h, 0xA1, hit, (nint)(((at.Y & 0xFFFF) << 16) | (at.X & 0xFFFF))); // posted: Windows stays in there until the button is let go
+        if (edge.Length == 0 || !GetWindowRect(h, out var from) || !GetCursorPos(out var at)) return;
+        var k = Scale(h); int w = (int)(leastWidth * k), t = (int)(leastHeight * k); var last = from;
+        void Step(object? _, EventArgs e)
+        {
+            var held = (GetAsyncKeyState(1) | GetAsyncKeyState(2)) < 0;
+            if (held && GetCursorPos(out var now))
+            {
+                int x = now.X - at.X, y = now.Y - at.Y; var r = from;
+                if (edge.Contains('w')) r.Left = Math.Min(from.Left + x, from.Right - w);
+                if (edge.Contains('e')) r.Right = Math.Max(from.Right + x, from.Left + w);
+                if (edge.Contains('n')) r.Top = Math.Min(from.Top + y, from.Bottom - t);
+                if (edge.Contains('s')) r.Bottom = Math.Max(from.Bottom + y, from.Top + t);
+                if (!r.Equals(last)) { last = r; SetWindowPos(h, 0, r.Left, r.Top, r.Width, r.Height, NoActivate | NoZOrder); }
+                return;
+            }
+            System.Windows.Media.CompositionTarget.Rendering -= Step; done();
+        }
+        System.Windows.Media.CompositionTarget.Rendering += Step;
+    }
+
+    /// <summary>Lets a double click on the top of a window without a frame ask for all of the screen.</summary>
+    public static void CanMaximize(nint h) => SetWindowLongPtr(h, -16, GetWindowLongPtr(h, -16) | 0x10000);
+
+    /// <summary>Puts a window in front of another and keeps it there, or lets it go again. One that is let go cannot take the focus.</summary>
+    public static void Hold(nint h, nint owner)
+    {
+        SetWindowLongPtr(h, -8, owner); var now = GetWindowLongPtr(h, -20);
+        SetWindowLongPtr(h, -20, owner != 0 ? now & ~(nint)0x08000000 : now | 0x08000000);
     }
 
     /// <summary>The taskbars, the main one first.</summary>
@@ -119,7 +167,7 @@ static class Win32
         return all;
     }
 
-    [StructLayout(LayoutKind.Sequential)] struct Spot { public int X, Y; }
+    [StructLayout(LayoutKind.Sequential)] public struct Spot { public int X, Y; }
     [DllImport("user32")] static extern nint WindowFromPoint(Spot p);
     [DllImport("user32")] static extern nint GetAncestor(nint h, uint what);
     /// <summary>Can the taskbar be seen right now? Over a game it comes up with the Start menu, while the game still covers the monitor.</summary>

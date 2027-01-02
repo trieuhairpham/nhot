@@ -34,10 +34,10 @@ const host = (() => {
 // ---------------------------------------------------------------- what we know
 let E = { track: null, on: false, pos: 0, dur: 0, next: [], suggested: [], settings: { alarms: [] }, repeat: 0 }, heard = performance.now(), late = 0; // late: what the last report differed by, made up for unseen
 let L = { liked: [], playlists: [], recent: [], most: [] }, lyrics = null, sys = null;
-const U = { cols: {}, trail: [], menu: false, view: 'home', arg: '', panel: '', full: false, off: false, kind: 'songs', tool: '', card: true, md: '', imp: null, dust: false, more: null, pages: {}, found: {}, home: undefined, max: false };
+const U = { cols: {}, trail: [], menu: false, view: 'home', feed: 'you', arg: '', panel: '', full: false, off: false, kind: 'songs', tool: '', card: true, md: '', imp: null, dust: false, more: null, pages: {}, found: {}, home: undefined, max: false };
 const tracks = new Map(), things = new Map();
 const keep = t => { tracks.set(t.id, t); return t; };
-const now = () => Math.min(E.dur || 1e9, E.pos + (E.on && !E.loading && !E.ad ? (performance.now() - heard) / 1000 : 0) + late * Math.exp((heard - performance.now()) / 500));
+const now = () => Math.min(E.dur || 1e9, E.pos + (E.on && !E.loading && !E.ad ? (performance.now() - heard) / 1000 * (E.rate || 1) : 0) + late * Math.exp((heard - performance.now()) / 500));
 const liked = id => L.liked.some(t => t.id === id);
 
 // ---------------------------------------------------------------- pieces
@@ -105,14 +105,14 @@ async function turnTo(kind, change) {
   seen.tool = ''; change(); drawPop.h = 0;
   const col = kind === 'col' ? U.last : '';
   after = () => enter(kind === 'col' ? col || '-' : '');
-  if (held === true) { document.body.classList.toggle('hold', kind !== 'col'); if (col) $('tool').dataset.late = col; clearTimeout(entering); entering = setTimeout(entered, 1200); }
+  if (held === true) { after = () => {}; clearTimeout(entering); entering = setTimeout(entered, 1200); } // it is seen on the way already
   draw();
   if (held !== true) entered();
   turning = false; fresh();
   if (queued) { const q = queued; queued = null; if (held === true) await new Promise(r => setTimeout(r, 450)); turnTo(...q); }
 }
 let after = null;
-function entered() { clearTimeout(entering); delete $('tool').dataset.late; const f = after || enter; after = null; f(); }
+function entered() { clearTimeout(entering); const f = after || enter; after = null; f(); }
 /** The cover flies between the pill at the top and the page of the lyrics. */
 function flyCover(open) {
   const small = $('hd').querySelector('.np1 .cv'), large = $('full').querySelector('.ph2'); if (calm.matches || !small || !large) return;
@@ -140,13 +140,13 @@ function travel() {
   if (mode === 'app') {
     at.wait = !!$('ct').querySelector('.wait');
     if (was.view !== undefined && (was.view !== at.view || was.wait && !at.wait)) cascade([$('sr').hidden || was.view === at.view ? null : $('sr'), ...parts($('ct'))], { step: 26, ms: 360 });
-    if (was.view !== at.view && U.view === 'home') scrolled();
   }
   if (at.md && was.md !== at.md) move($('md').firstElementChild, [{ opacity: 0, transform: 'scale(.88)' }, { opacity: 1, transform: 'none' }]);
 }
 const A = (a, label, cls, inner) => `<button data-a="${esc(a)}" aria-label="${esc(label)}" title="${esc(label)}" class="${cls}">${inner}</button>`;
 const small = (u, px) => px > 320 && /i\.ytimg\.com\/vi\/[\w-]{11}\/mqdefault\.jpg$/.test(u) ? u.replace('mqdefault', 'hq720') : /googleusercontent\.com/.test(u) ? u.replace(/=w\d+-h\d+/, `=w${px}-h${px}`) : u;
 const cover = (u, px = 120, cls = '') => `<span class="cv ${cls}">${i('music')}${/^(https:|data:image)/.test(u || '') ? `<img src="${esc(small(u, px))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}</span>`;
+document.addEventListener('click', e => { if (e.detail) e.target.closest?.('button')?.blur(); }); // the ring is for the keyboard
 document.addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.remove(); }, true);
 const eq = '<span class="eq"><i></i><i></i><i></i><i></i></span>';
 const wait = '<div class="wait" role="status" aria-label="Đang tải"><i></i><i></i><i></i></div>';
@@ -159,6 +159,10 @@ function row(t, o = {}) {
   return `<div class="sg ${o.cur ? 'cur' : ''}">${A(o.a || 'song:' + t.id, 'Phát ' + t.title, 'hit', '')}${o.no ? (E.track?.id === t.id ? eq : `<span class="no">${o.no}</span>`) : ''}${cover(t.cover)}<span class="g"><b class="el">${esc(t.title)}</b><span class="el s">${esc(t.artist)}${t.reason ? ' · ' + esc(t.reason) : ''}</span></span>${end}</div>`;
 }
 const tile = t => { keep(t); return `<button class="tile" data-a="song:${esc(t.id)}">${cover(t.cover, 300)}<b class="el">${esc(t.title)}</b><span class="el">${esc(t.artist)}</span></button>`; };
+const face = t => `<span class="fc">${esc((t.artist || '?').trim()[0] || '?')}${/^https:/.test(t.face || '') ? `<img src="${esc(t.face)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}</span>`;
+/** A video as YouTube shows it: its picture with the length on it, and below it the channel, the name, and how often it was seen. */
+const card = (t, a, flat) => { keep(t); return `<div class="vc ${flat ? 'fl' : ''} ${E.track?.id === t.id ? 'on' : ''}">${A(a || 'watch:' + t.id, 'Xem ' + t.title, 'hit', '')}<span class="vp">${cover(t.cover, flat ? 300 : 640)}${E.track?.id === t.id ? eq : ''}<em>${t.duration ? clock(t.duration) : ''}</em></span><span class="vm">${flat ? '' : face(t)}<span class="g"><b>${esc(t.title)}</b><span class="el s">${esc(t.artist)}</span><span class="el s">${esc(t.info || t.reason || '')}</span></span>${flat ? '' : A('more:' + t.id, 'Thêm lựa chọn', 'cb', i('ellipsis'))}</span></div>`; };
+const cards = l => `<div class="vg">${l.map(t => card(t)).join('')}</div>`;
 const KIND = ['', 'Album', 'Nghệ sĩ', 'Playlist'];
 const big = c => { things.set(c.id, c); return `<button class="tile ${c.kind === 2 ? 'ar' : ''}" data-a="open:${esc(c.id)}">${cover(c.cover, 300)}<span class="el"><b>${esc(c.title)}</b></span><span class="el">${esc(c.subtitle || KIND[c.kind])}</span></button>`; };
 const mine = p => `<button class="tile" data-a="list:${p.id}">${cover(p.tracks[0]?.cover, 300)}<span class="el"><b>${esc(p.name)}</b></span><span class="el">${p.tracks.length} bài</span></button>`;
@@ -172,10 +176,10 @@ function current() { // the tracks of the open page
 }
 function drawApp() {
   const t = E.track, pad = () => parseFloat(getComputedStyle($('mn')).paddingLeft), menu = $('app').classList.contains('menu') !== !!U.menu && !!$('hd')._h, was = menu ? pad() : 0;
-  $('app').className = (E.settings.dark ? '' : 'light ') + (U.view === 'home' ? 'home ' : '') + (U.menu ? 'menu' : '');
+  $('app').className = (E.settings.dark ? '' : 'light ') + (U.view === 'watch' ? 'watch ' : '') + (U.menu ? 'menu' : '');
   const win = A('minimize', 'Thu nhỏ', 'cb', i('minus')) + A('maximize', 'Phóng to', 'cb', i('square')) + A('closeApp', 'Đóng cửa sổ, nhạc vẫn phát', 'cb', i('x'));
   set($('hd'), A('v:home', 'Trang chủ', 'hm', LOGO) + `<div id="lf">${U.trail.length ? A('back', 'Quay lại', 'cb', i('back')) : ''}<button class="sb glass" data-a="v:search" aria-label="Tìm kiếm">${i('search')}<span>Tìm kiếm</span></button></div>` +
-    (t ? `<div class="pl glass"><button class="np1" data-a="full" aria-label="Mở lời nhạc" title="Mở lời nhạc">${cover(t.cover)}<span class="nm"><b class="el">${esc(t.title)}</b><span class="el" style="opacity:.75">${esc(E.ad ? 'Quảng cáo YouTube' : E.loading ? 'Đang mở bài' : t.artist)}</span></span></button>${A('previous', 'Bài trước', 'cb', i('prev', 1))}${A('toggle', E.on ? 'Tạm dừng' : 'Phát', 'cb', i(E.on ? 'pause' : 'play', 1))}${A('next', 'Bài tiếp', 'cb', i('next', 1))}<span class="sep h"></span>${E.external ? '' : `<span class="h">${heart(keep(t))}</span>`}${A('shuffle', 'Trộn bài', 'cb h' + (E.shuffle ? ' on' : ''), i('shuffle'))}${A('repeat', ['Lặp: tắt', 'Lặp cả danh sách', 'Lặp một bài'][E.repeat], 'cb h' + (E.repeat ? ' on' : ''), i(E.repeat === 2 ? 'repeat1' : 'repeat'))}${A('panel:queue', 'Danh sách phát', 'cb' + (U.panel === 'queue' ? ' on' : ''), i('list'))}${A('panel:lyrics', 'Lời nhạc', 'cb' + (U.panel === 'lyrics' ? ' on' : ''), i('lyrics'))}<label class="vo h" title="Âm lượng">${i('volume')}${range('vol2', E.settings.volume, 1, 'Âm lượng')}</label><span class="ln"><i data-run></i></span></div>` : '') +
+    (t ? `<div class="pl glass"><button class="np1" data-a="full" aria-label="Mở lời nhạc" title="Mở lời nhạc">${cover(t.cover)}<span class="nm"><b class="el">${esc(t.title)}</b><span class="el" style="opacity:.75">${esc(E.ad ? 'Quảng cáo YouTube' : E.loading ? 'Đang mở bài' : t.artist)}</span></span></button>${A('previous', 'Bài trước', 'cb', i('prev', 1))}${A('toggle', E.on ? 'Tạm dừng' : 'Phát', 'cb', i(E.on ? 'pause' : 'play', 1))}${A('next', 'Bài tiếp', 'cb', i('next', 1))}<span class="sep h"></span>${E.external ? '' : `<span class="h">${heart(keep(t))}</span>`}${A('shuffle', 'Trộn bài', 'cb h' + (E.shuffle ? ' on' : ''), i('shuffle'))}${A('repeat', ['Lặp: tắt', 'Lặp cả danh sách', 'Lặp một bài'][E.repeat], 'cb h' + (E.repeat ? ' on' : ''), i(E.repeat === 2 ? 'repeat1' : 'repeat'))}${E.external ? '' : A('v:watch', 'Xem video', 'cb' + (U.view === 'watch' ? ' on' : ''), i('monitor'))}${A('panel:queue', 'Danh sách phát', 'cb' + (U.panel === 'queue' ? ' on' : ''), i('list'))}${A('panel:lyrics', 'Lời nhạc', 'cb' + (U.panel === 'lyrics' ? ' on' : ''), i('lyrics'))}<label class="vo h" title="Âm lượng">${i('volume')}${range('vol2', E.settings.volume, 1, 'Âm lượng')}</label><span class="ln"><i data-run></i></span></div>` : '') +
     `<div id="wb">${A('theme', E.settings.dark ? 'Nền sáng' : 'Nền tối', 'cb glass', i(E.settings.dark ? 'sun' : 'moon'))}<div class="glass">${win}</div></div>`);
   island();
   if (menu) shove(pad() - was);
@@ -208,13 +212,11 @@ const sharp = t => `<div class="ph2">${cover(t.cover, 1000)}${E.external || !/^[
 /** The cover again, large and blurred, behind whatever shows the song. */
 const backdrop = t => E.settings.coverColors !== false && /^(https:|data:image)/.test(t.cover || '') ? `<span class="bk" aria-hidden="true"><img src="${esc(small(t.cover, 200))}" alt="" referrerpolicy="no-referrer"></span>` : '';
 const words = () => lyrics?.length ? lyrics.map((l, k) => `<p data-l="${k}" data-a="line:${k}"><span>${esc(l.x) || '♪'}</span></p>`).join('') : '<p class="now">Bài này chưa có lời</p>';
-const offset = () => { const o = E.settings.lyricOffset; return `<div id="off">Lời đang ${o ? `${o > 0 ? 'sớm' : 'trễ'} hơn ${Math.abs(o).toFixed(1).replace('.', ',')} giây` : 'khớp với bài'}<div class="ro"><button class="bt q" data-a="lo:-0.5">Trễ hơn</button><button class="bt q" data-a="lo:0.5">Sớm hơn</button></div><button data-a="lo:0" style="min-height:32px">Về mặc định</button></div>`; };
+const offset = () => { const o = E.settings.lyricOffset; return `<div id="off">Lời đang ${o ? `${o > 0 ? 'sớm' : 'trễ'} hơn ${Math.abs(o).toFixed(1).replace('.', ',')} giây` : 'khớp với bài'}<small style="opacity:.7">Chỉ chỉnh cho bài này, nhot nhớ cho lần sau</small><div class="ro"><button class="bt q" data-a="lo:-0.5">Trễ hơn</button><button class="bt q" data-a="lo:0.5">Sớm hơn</button></div><button data-a="lo:0" style="min-height:32px">Về mặc định</button></div>`; };
 const queue = () => `${E.track ? row(E.track, { cur: 1, a: 'full', end: eq }) : '<p class="nil">Chưa phát bài nào</p>'}<h3>Tiếp theo, ${E.next.length} bài${E.next.length ? '<button data-a="clear">Xóa hết</button>' : ''}</h3>${E.next.slice(0, 200).map((t, k) => row(t, { a: 'jump:' + k, end: (k ? A('up:' + k, 'Lên trên', 'cb', i('chevronUp')) : '') + A('remove:' + k, 'Bỏ khỏi danh sách', 'cb', i('x')) })).join('')}<h3>nhot gợi ý tiếp theo<button data-a="again">Chọn lại</button></h3><div class="${U.dust ? 'dust' : ''}">${E.suggested.map(t => row(t, { end: A('add:' + t.id, 'Thêm vào danh sách', 'cb', i('plus')) })).join('') || '<p class="nil" style="padding:14px">Phát một bài để có gợi ý</p>'}</div>`;
 
 const head = (o, l, extra = '') => `<div class="ph ${o.round ? 'ar' : ''}">${cover(o.cover, 544)}<div><h1>${esc(o.title)}</h1><p>${esc(o.sub)}</p><div class="ac">${l.length ? `<button class="wb" data-a="all">${i('play', 1)}Phát tất cả</button><button class="wb q" data-a="mix">${i('shuffle')}Trộn bài</button>` : ''}${extra}</div></div></div>`;
 const retry = a => `<div class="nil">Không kết nối được. Kiểm tra mạng rồi thử lại.<br><button class="wb" data-a="${a}">Thử lại</button></div>`;
-const hello = () => { const h = new Date().getHours(); return h < 11 ? 'Chào buổi sáng' : h < 14 ? 'Chào buổi trưa' : h < 18 ? 'Chào buổi chiều' : 'Chào buổi tối'; };
-const shelf = (id, name, tiles, extra = '') => `<h2>${name}${extra}<span class="ar2">${A(`slide:${id}:-1`, 'Lùi', 'cb', i('left'))}${A(`slide:${id}:1`, 'Tiếp', 'cb', i('right'))}</span></h2><div class="sh" id="sh-${id}">${tiles.join('')}</div>`;
 // Not every video has the large picture: YouTube sends a small grey one in its place.
 addEventListener('load', e => { const g = e.target; if (g.tagName === 'IMG' && g.naturalWidth === 120 && /\/hq720\.jpg$/.test(g.src) && g.closest('.cv')) g.src = g.src.replace('hq720', 'mqdefault'); }, true);
 /** What Vietnam watches most on YouTube, asked for again every hour. */
@@ -223,47 +225,34 @@ function chart() {
   U.topAt = Date.now();
   host.ask('top').then(l => { if (Array.isArray(l) && l.length) U.top = l; else U.top ||= []; draw(); });
 }
-// The picture behind the home page: the videos on top of the chart, one after the other.
-let front = 0;
-function show(k) {
-  const t = U.top?.[k]; if (!t) return;
-  U.front = k; clearTimeout(front);
-  const put = n => {
-    const img = new Image(); img.referrerPolicy = 'no-referrer'; img.alt = '';
-    const next = () => { if (n < 2) put(n + 1); };
-    img.onerror = next;
-    img.onload = () => {
-      if (img.naturalWidth === 120) return next(); // YouTube's "no such picture"
-      if (U.front !== k) return;
-      const old = [...$('bg').children]; $('bg').append(img);
-      img.animate([{ opacity: 0 }, { opacity: 1 }], { duration: calm.matches ? 0 : 750, easing: 'ease-in-out' }).onfinish = () => old.forEach(o => o.remove());
-    };
-    img.src = `https://i.ytimg.com/vi/${t.id}/${['maxresdefault', 'hq720', 'hqdefault'][n]}.jpg`;
-  };
-  put(0);
-  const turn = () => { if (U.view === 'home' && !U.full && !document.hidden) { show((U.front + 1) % Math.min(5, U.top.length)); draw(); } else front = setTimeout(turn, 9000); };
-  front = setTimeout(turn, 9000);
-}
-function scrolled() { if (U.view !== 'home') return; const y = $('mn').scrollTop; $('bg').style.transform = `translateY(${-y * .6}px)`; $('bg').style.setProperty('--seen', Math.max(0, 1 - y / 480)); }
-$('mn').addEventListener('scroll', scrolled, { passive: true });
 const VIEW = {
   home() {
-    const h = U.home; chart();
-    if (U.top?.length && U.front === undefined) show(0);
-    if (h === undefined) { U.home = null; host.ask('open', { id: 'home' }).then(r => { U.home = r?.ok ? r.data : false; draw(); }); }
-    return `<div class="hero"><h1>${hello()}</h1><p>Hôm nay nghe gì đây?</p><button class="wb" data-a="v:search">${i('search')}Tìm bài hát</button>${U.top?.length ? `<div class="dots">${U.top.slice(0, 5).map((t, k) => `<button data-a="front:${k}" class="${k === U.front ? 'on' : ''}" aria-label="${esc(t.title)}" title="${esc(t.title)}"></button>`).join('')}</div>` : ''}</div>` +
-      (U.top?.length ? shelf('top', 'Đang được nghe nhiều', U.top.map(tile)) : U.top ? retry('retop') : wait) +
-      (L.recent.length ? shelf('rec', 'Nghe gần đây', L.recent.slice(0, 12).map(tile), '<button data-a="v:recent">Xem hết</button>') : '') +
-      (L.most.length > 3 ? `<h2>Nghe nhiều nhất</h2><div class="two">${L.most.map((x, k) => row(x, { no: k + 1 })).join('')}</div>` : '') +
-      (E.suggested.length ? `<h2>Gợi ý cho bạn <button data-a="again">Chọn lại</button></h2><div class="two ${U.dust ? 'dust' : ''}">${E.suggested.map(x => row(x)).join('')}</div>` : '') +
-      (h ? (h.tracks.length ? `<h2>Chọn nhanh</h2><div class="two">${h.tracks.slice(0, 12).map(x => row(x)).join('')}</div>` : '') + (h.more.length ? shelf('pick', 'Tuyển chọn hôm nay', h.more.slice(0, 20).map(big)) : '') : '');
+    const h = U.home, f = U.feed; chart();
+    if (h === undefined) { U.home = null; const whose = E.account; host.ask('open', { id: 'home', again: !!U.anew }).then(r => { U.home = whose !== E.account ? undefined : r?.ok ? r.data : false; draw(); }); U.anew = false; }
+    const chips = `<div class="chips fd">${[['you', 'Dành cho bạn'], ['top', 'Đang được xem nhiều'], ['recent', 'Nghe gần đây'], ['lists', 'Tuyển chọn hôm nay']].map(([k, l]) => `<button data-a="feed:${k}" class="${f === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+    const top = () => U.top?.length ? cards(U.top) : U.top ? retry('retop') : wait;
+    if (f === 'top') return chips + top();
+    if (f === 'recent') return chips + (L.recent.length ? cards(L.recent) : '<div class="nil">Bài bạn nghe quá 30 giây sẽ nằm ở đây.</div>');
+    if (f === 'lists') return chips + (h ? `<div class="gr" style="margin-top:20px">${h.more.map(big).join('')}</div>` : h === false ? retry('rehome') : wait);
+    if (h?.tracks.length) return chips + cards(h.tracks);
+    if (h === null || h === undefined) return chips + wait + '<p class="nil" style="padding-top:0">Đang lấy video từ YouTube của bạn</p>';
+    const meanwhile = 'Trong lúc đó, đây là những video nhạc Việt Nam xem nhiều nhất tuần này.', ask = (b, sm, a, l) => `<div class="ask"><span class="g"><b>${b}</b><small>${sm}</small></span><button class="wb" data-a="${a}">${l}</button></div>`;
+    return chips + (h && h.how === 'empty' ? ask('YouTube chưa gợi ý video nào cho tài khoản này', 'Thường là do nhật ký xem đang tắt, hoặc tài khoản còn mới. ' + meanwhile, 'rehome', 'Thử lại')
+      : !h || h.how === 'failed' ? ask('Chưa lấy được video từ YouTube của bạn', meanwhile, 'rehome', 'Thử lại')
+      : ask('Đăng nhập để thấy video YouTube gợi ý cho bạn', meanwhile, 'login', 'Đăng nhập')) + top();
+  },
+  watch() {
+    const t = E.track; if (!t) return '<div class="nil">Chưa phát video nào.</div>';
+    const seen = new Set([t.id]), next = [...E.next, ...E.suggested, ...(U.home?.tracks || []), ...(U.top || [])].filter(x => !seen.has(x.id) && seen.add(x.id)).slice(0, Math.max(30, E.next.length));
+    return `<div class="wt"><div class="wl"><div class="vd" id="vd">${cover(t.cover, 1000)}${E.external ? `<p>Đang phát từ ${esc(E.external)}</p>` : ''}</div><h1>${esc(t.title)}</h1><div class="wi">${face(t)}<span class="g"><b class="el">${esc(t.artist)}</b><span class="el s">${esc(t.info || '')}</span></span>${E.external ? '' : heart(keep(t)) + A('more:' + t.id, 'Thêm lựa chọn', 'cb', i('ellipsis'))}${A('panel:lyrics', 'Lời nhạc', 'cb' + (U.panel === 'lyrics' ? ' on' : ''), i('lyrics'))}</div></div>` +
+      `<div class="wr"><h2>Tiếp theo</h2>${next.map((x, k) => card(x, E.next[k]?.id === x.id ? 'jump:' + k : 'watch:' + x.id, 1)).join('') || '<p class="nil">Chưa có video nào</p>'}</div></div>`;
   },
   search() {
     const q = $('q').value.trim(), f = U.found[U.kind];
-    if (!q) { chart(); return U.top?.length ? `<h2>Mọi người đang nghe</h2><div class="two">${U.top.slice(0, 12).map(x => row(x)).join('')}</div>` : `<div class="nil">Gõ tên bài, ca sĩ hay một câu hát bạn nhớ.</div>`; }
+    if (!q) { chart(); return U.top?.length ? `<h2>Mọi người đang xem</h2><div class="vg">${U.top.slice(0, 12).map(x => card(x)).join('')}</div>` : `<div class="nil">Gõ tên bài, ca sĩ, một câu hát bạn nhớ, hoặc dán link YouTube để phát luôn.</div>`; }
     if (!f || f.q !== q) return wait;
     if (f.list === false) return retry('research');
-    return f.list.length ? `<div style="margin-top:16px" class="${U.kind === 'songs' ? 'two' : 'gr'}">${f.list.map(x => U.kind === 'songs' ? row(x) : big(x)).join('')}</div>` : `<div class="nil">Không thấy gì cho “${esc(q)}”. Thử gõ ít chữ hơn xem sao.</div>`;
+    return f.list.length ? `<div style="margin-top:16px" class="${U.kind === 'songs' ? 'vg' : 'gr'}">${f.list.map(x => U.kind === 'songs' ? card(x) : big(x)).join('')}</div>` : `<div class="nil">Không thấy gì cho “${esc(q)}”. Thử gõ ít chữ hơn xem sao.</div>`;
   },
   liked: () => head({ title: 'Bài đã thích', sub: L.liked.length + ' bài', cover: L.liked[0]?.cover }, L.liked) + `<div style="margin-top:20px">${L.liked.length ? list(L.liked) : '<div class="nil">Bấm hình trái tim ở bài bạn thích, bài sẽ nằm ở đây.</div>'}</div>`,
   recent: () => `<h2 style="font-size:28px">Nghe gần đây ${L.recent.length ? '<button data-a="wipe">Xóa lịch sử</button>' : ''}</h2>${L.recent.length ? list(L.recent) : '<div class="nil">Bài bạn nghe quá 30 giây sẽ nằm ở đây.</div>'}`,
@@ -313,7 +302,7 @@ function drawPop() {
   const cols = U.tool === 'menu' ? ['setup', 'tools'].filter(k => U.cols[k]) : [];
   set($('tool'), U.tool ? cols.length ? `<div class="pan cols"><div class="col">${TOOL.menu()}</div>${cols.map(k => `<div class="col" id="col-${k}">${COL[k]()}</div>`).join('')}</div>` : `<div class="pan">${TOOL[U.tool]()}</div>` : '');
   const h = Math.ceil($('pop').getBoundingClientRect().height), w = U.tool === 'place' ? 650 : U.tool ? 324 + cols.length * 314 : 392;
-  if (h && h + w !== drawPop.h) { drawPop.h = h + w; host.send('popSize', { v: h, w }); }
+  if (h && h + w !== drawPop.h) { drawPop.h = h + w; host.send('popSize', { v: h, w, s: U.tool + ':' + cols }); }
 }
 const tint = n => ['#2A7AB8', '#2C8F5B', '#B36A1C', '#8A4FB0', '#C94C7C', '#33474F'][[...n].reduce((a, c) => a + c.charCodeAt(), 0) % 6];
 const title = (t, back = 'tools') => `<h2>${A('tool:' + back, 'Quay lại', 'cb back', i('left'))}${t}${A('hide', 'Đóng', 'cb', i('x'))}</h2>`;
@@ -397,7 +386,7 @@ const buds = `<svg viewBox="0 0 300 150" style="width:100%;max-height:140px" ari
 
 // ---------------------------------------------------------------- dialogs
 const MD = {
-  import: () => `<h2>Lấy playlist</h2><p>Dán link playlist công khai từ Spotify, Apple Music, YouTube, NhacCuaTui, Deezer, hoặc danh sách “Ca sĩ - Tên bài”, mỗi dòng một bài.</p><textarea class="fld" id="it" rows="4" aria-label="Link hoặc danh sách" placeholder="https://"></textarea><p id="iw" role="alert" style="color:#B23318;margin:8px 0 0"></p><div class="ac"><button class="bt q" data-a="md:">Hủy</button><button class="bt" data-a="import">Lấy về</button></div>`,
+  import: () => `<h2>Lấy playlist</h2><p>Dán link YouTube là nhot lưu cả danh sách và phát luôn. Ngoài ra lấy được playlist công khai từ Spotify, Apple Music, NhacCuaTui, Deezer, hoặc danh sách “Ca sĩ - Tên bài”, mỗi dòng một bài.</p><textarea class="fld" id="it" rows="4" aria-label="Link hoặc danh sách" placeholder="https://"></textarea><p id="iw" role="alert" style="color:#B23318;margin:8px 0 0"></p><div class="ac"><button class="bt q" data-a="md:">Hủy</button><button class="bt" data-a="import">Lấy về</button></div>`,
   importing: () => `<h2>Đang tìm từng bài</h2><p>${U.imp ? `${U.imp.done} trên ${U.imp.of} bài` : 'Đang đọc danh sách'}</p><div class="bar"><i style="width:${U.imp ? U.imp.done / U.imp.of * 100 : 0}%"></i></div><div class="ac"><button class="bt q" data-a="stopImport">Dừng</button></div>`,
   new: () => `<form data-f="new"><h2>Playlist mới</h2><input class="fld" id="nn" maxlength="80" aria-label="Tên playlist" placeholder="Tên playlist" required><div class="ac"><button type="button" class="bt q" data-a="md:">Hủy</button><button class="bt">Tạo</button></div></form>`,
   addTo: () => `<h2>Thêm vào playlist</h2>${L.playlists.map(p => `<button class="clip" data-a="addTo:${p.id}"><span style="width:34px">${cover(p.tracks[0]?.cover)}</span>${esc(p.name)}</button>`).join('')}<div class="ac"><button class="bt q" data-a="md:">Hủy</button><button class="bt" data-a="md:new">Playlist mới</button></div>`,
@@ -443,6 +432,19 @@ const toast = s => { $('toast').textContent = s; $('toast').classList.add('s'); 
 
 // ---------------------------------------------------------------- searching, as you type
 let typing, turn = 0;
+const LINK = /^(https?:\/\/)?(www\.|m\.|music\.)?(youtu\.be\/|youtube\.com\/)\S*([?&](v|list)=[\w-]+|(\.be|shorts|live)\/[\w-]{11})/i;
+/** A link to YouTube pasted where one searches: it is played, with the whole list it belongs to. */
+let following;
+function follow(box) {
+  clearTimeout(typing); turn++; clearTimeout(following);
+  following = setTimeout(async () => {
+    const text = box.value.trim(); if (!LINK.test(text)) return;
+    toast('Đang mở link YouTube'); const r = await host.ask('link', { text });
+    if (!r?.ok) return toast(r?.why || 'Không mở được link này.');
+    if (box.value.trim() === text) box.value = '';
+    toast(r.count > 1 ? `Đang phát ${r.count} bài` : 'Đang phát'); if (mode === 'app') go('watch'); draw();
+  }, 250); // it may still be being typed
+}
 function search(kind, q, after = 350) {
   clearTimeout(typing); const mineTurn = ++turn;
   if (!q || U.found[kind]?.q === q && U.found[kind].list) return draw();
@@ -463,7 +465,8 @@ const ACT = {
   al: (k, d) => { const a = E.settings.alarms[0], [h, m] = (a?.at || '07:00').split(':').map(Number), p = n => String(n).padStart(2, '0'); host.send('setAlarm', { at: k === 'h' ? p((h + +d + 24) % 24) + ':' + p(m) : p(h) + ':' + p((m + d * 5 + 60) % 60), on: !!a?.on }); },
   credit: () => host.send('credit'), sampleBuds: () => host.send('sampleBuds'), openData: () => host.send('openData'),
   v: v => { go(v); if (v === 'search') setTimeout(() => $('q').focus(), 30); }, open: id => go('page', id), list: id => go('list', id),
-  song: id => host.send('play', { track: T(id) }), at: (k, id) => host.send('playAll', { tracks: current(), at: +k }),
+  song: id => host.send('play', { track: T(id) }), feed: k => { U.feed = k; $('mn').scrollTop = 0; }, rehome: () => { U.home = undefined; U.anew = true; },
+  watch: id => { if (id && (id !== E.track?.id || E.external)) host.send('play', { track: T(id) }); else if (!E.on) host.send('toggle'); go('watch'); }, at: (k, id) => host.send('playAll', { tracks: current(), at: +k }),
   all: () => host.send('playAll', { tracks: current() }), mix: () => host.send('playAll', { tracks: current(), shuffle: true }),
   add: id => host.send('add', { track: T(id) }), like: id => { toast(liked(id) ? 'Đã bỏ thích' : 'Đã thích ' + T(id).title); host.send('like', { track: T(id) }); },
   again: () => { if (U.dust) return; U.dust = true; setTimeout(() => { U.dust = false; host.send('again'); }, 750); },
@@ -483,7 +486,7 @@ const ACT = {
     const text = $('it').value; if (!text.trim()) { $('iw').textContent = 'Dán link hoặc danh sách trước nhé.'; return; }
     U.md = 'importing'; U.imp = null; draw();
     const r = await host.ask('import', { text });
-    if (r.ok) { U.md = ''; go('list', r.id); toast(`Đã lấy về ${r.count} bài`); } else if (U.md === 'importing') { U.md = 'import'; draw(); $('it').value = text; $('iw').textContent = r.why; return; }
+    if (r.ok) { U.md = ''; go('list', r.id); toast(r.plays ? (r.count > 1 ? `Đang phát ${r.count} bài` : 'Đang phát') : `Đã lấy về ${r.count} bài`); } else if (U.md === 'importing') { U.md = 'import'; draw(); $('it').value = text; $('iw').textContent = r.why; return; }
     draw();
   },
   stopImport: () => { host.send('stopImport'); U.md = ''; },
@@ -531,7 +534,7 @@ document.addEventListener('input', e => {
   else if (t.id === 'bs') host.send('set', { k: 'barShift', v: +t.value });
   else if (t.id === 'bri') { const box = t.closest('.fat'); box.style.setProperty('--v', t.value); box.querySelector('.n').textContent = Math.round(t.value) + '%'; sys.brightness = +t.value; host.send('brightness', { v: Math.round(t.value) }); }
   else if (t.id === 'vol' || t.id === 'vol2') host.send('set', { k: 'volume', v: +t.value });
-  else if (t.id === 'q') search(U.kind, t.value.trim());
+  else if (t.id === 'q') LINK.test(t.value.trim()) ? follow(t) : search(U.kind, t.value.trim());
 });
 document.addEventListener('change', e => { if ('seek' in e.target.dataset) { seeking = false; E.pos = +e.target.value; heard = performance.now(); late = 0; host.send('seek', { v: E.pos }); } });
 document.addEventListener('keydown', e => {
@@ -545,16 +548,26 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('contextmenu', e => { if (!/INPUT|TEXTAREA/.test(e.target.tagName)) e.preventDefault(); });
 
+// The video itself is YouTube's page, in a window of its own that lies over this place. It would cover whatever opens above it, so then it goes.
+let staged = '';
+function stage() {
+  if (mode !== 'app') return;
+  const v = U.view === 'watch' && !U.full && !U.md && !document.hidden && E?.track && !E.external && $('vd'), r = v && v.getBoundingClientRect();
+  const over = r && [['ctx', $('ctx')], ['sp', $('sp')], ['sd', $('sd')]].some(([, e]) => { if (e.hidden) return false; const o = e.getBoundingClientRect(); return o.width && o.left < r.right - 2 && o.right > r.left + 2 && o.top < r.bottom - 2 && o.bottom > r.top + 2; });
+  const k = devicePixelRatio, at = r && !over && r.width > 40 ? { x: Math.round(r.left * k), y: Math.round(r.top * k), w: Math.round(r.width * k), h: Math.round(r.height * k) } : { w: 0 }, said = JSON.stringify(at);
+  if (said !== staged) { staged = said; host.send('stage', at); }
+}
+if (mode === 'app') { addEventListener('resize', stage); setInterval(stage, 120); }
 // ---------------------------------------------------------------- what arrives
 let first = false;
 host.start(m => {
-  if (m.t === 'state') { if (E && m.signedIn !== E.signedIn && m.signedIn !== null && U.home !== null) U.home = undefined; const was = now(), same = E.track?.id === m.track?.id; E = m; heard = performance.now(); late = 0; if (same && Math.abs(was - now()) < 1.2) late = was - now(); }
+  if (m.t === 'state') { if (E && U.home !== null && (m.account !== E.account || m.signedIn !== E.signedIn && m.signedIn !== null)) U.home = undefined; const was = now(), same = E.track?.id === m.track?.id; E = m; heard = performance.now(); late = 0; if (same && Math.abs(was - now()) < 1.2) late = was - now(); }
   else if (m.t === 'library') L = m;
   else if (m.t === 'lyrics') lyrics = m.lines || null;
   else if (m.t === 'import') U.imp = m;
   else if (m.t === 'toast') return toast(m.text);
   else if (m.t === 'show') { // the window was opened at some place
-    if (mode === 'pop') { after = null; delete $('tool').dataset.late; document.body.classList.toggle('hold', !!m.grow); clearTimeout(entering); if (m.grow) entering = setTimeout(entered, 2500); else move($('pop'), [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], 480, '--smooth'); seen = {}; U.tool = m.tool || ''; U.cols = {}; U.wide = m.wide || 0; drawPop.h = 0; if (U.tool) fresh(); }
+    if (mode === 'pop') { after = null; document.body.classList.toggle('hold', !!m.grow); clearTimeout(entering); if (m.grow) entering = setTimeout(entered, 2500); else move($('pop'), [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], 480, '--smooth'); seen = {}; U.tool = m.tool || ''; U.cols = {}; U.wide = m.wide || 0; drawPop.h = 0; if (U.tool) fresh(); }
     else if (m.view) go(m.view);
   }
   else if (m.t === 'enter') { if (mode === 'pop') { drawPop.h = 0; draw(); entered(); } painted(); return; }

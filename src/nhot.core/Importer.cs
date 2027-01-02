@@ -11,11 +11,10 @@ public class Importer(HttpClient http, InnerTube tube)
     public async Task<Playlist> Import(string input, IProgress<(int Done, int Of)>? progress = null, CancellationToken ct = default)
     {
         input = input.Trim();
-        if (Regex.Match(input, @"(?:music\.)?youtube\.com/.*[?&]list=([\w-]+)") is { Success: true } yt)
+        if (InnerTube.Link(input) is var (video, list))
         {
-            var id = yt.Groups[1].Value;
-            var page = await tube.Open(id.StartsWith("VL") ? id : "VL" + id, ct);
-            return new() { Name = page.Title.Length > 0 ? page.Title : "YouTube", Tracks = page.Tracks };
+            var (title, tracks, _) = await tube.Follow(video, list, ct);
+            return new() { Name = title, Tracks = tracks };
         }
         string name; List<Entry> entries;
         if (Regex.Match(input, @"open\.spotify\.com/(?:intl-\w+/)?(playlist|album)/(\w+)") is { Success: true } sp)

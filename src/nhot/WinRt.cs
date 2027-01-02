@@ -61,11 +61,11 @@ sealed class MediaApps : IMediaApps
         // The title of another tab arrives first, its picture a moment later: look again for a while.
         if (key != coverOf) { coverOf = key; looks = 10; }
         if (looks > 0) { looks--; cover = await Cover(p.Thumbnail); }
-        var t = session.GetTimelineProperties(); var playing = On(session);
-        var at = t.Position.TotalSeconds + (playing && t.LastUpdatedTime.Year > 2000 ? Math.Max(0, (DateTimeOffset.Now - t.LastUpdatedTime).TotalSeconds) : 0);
+        var t = session.GetTimelineProperties(); var playing = On(session); var rate = session.GetPlaybackInfo()?.PlaybackRate is > 0.05 and < 16 and var x ? x : 1;
+        var at = t.Position.TotalSeconds + (playing && t.LastUpdatedTime.Year > 2000 ? Math.Max(0, (DateTimeOffset.Now - t.LastUpdatedTime).TotalSeconds) * rate : 0);
         var length = (t.EndTime - t.StartTime).TotalSeconds;
         var name = Name(session.SourceAppUserModelId, out var known);
-        return new(name, p.Title, p.Artist ?? "", p.AlbumTitle ?? "", length > 0 ? Math.Min(at, length) : at, length, playing, cover, known);
+        return new(name, p.Title, p.Artist ?? "", p.AlbumTitle ?? "", length > 0 ? Math.Min(at, length) : at, length, playing, cover, known, rate);
     }
 
     static async Task<string> Cover(IRandomAccessStreamReference? r)

@@ -30,6 +30,17 @@ static class Demo
     {
         var step = Environment.GetEnvironmentVariable("NHOT_DEMO");
         if (step == "idle") return;
+        static System.Windows.Media.Imaging.BitmapImage? Shot(string k) => Environment.GetEnvironmentVariable(k) is { } f ? new(new(f)) : null;
+        if (step == "columns")
+        {
+            async void Go()
+            {
+                await Task.Delay(1500); pop.Toggle(null, "menu"); pop.Fit(324, 850, "menu:"); await Task.Delay(2000);
+                foreach (var (a, b, w) in new[] { ("NHOT_SMALL", "NHOT_LARGE", 638), ("NHOT_LARGE", "NHOT_SMALL", 324) })
+                { pop.last = Shot(a); pop.turn = "col"; await pop.Hold(); pop.Fit(w, 850, "menu:" + w); pop.last = Shot(b); await Task.Delay(1500); }
+            }
+            Go(); return;
+        }
         if (step == "searchbox") { async void Go() { await Task.Delay(2500); pop.Toggle(bar.Anchor, ""); await Task.Delay(2500); pop.Leave(); } Go(); return; }
         if (step == "volume")
         {
@@ -45,7 +56,6 @@ static class Demo
             async void Go()
             {
                 var m = bar.Anchor ?? default; var me = new Win32.Rect { Left = m.Left - 20, Right = m.Left + 372, Top = m.Top - 184, Bottom = m.Top - 8 };
-                static System.Windows.Media.Imaging.BitmapImage? Shot(string k) => Environment.GetEnvironmentVariable(k) is { } f ? new(new(f)) : null;
                 app.last = Shot("NHOT_LARGE");
                 await Task.Delay(3000); app.Open("", me, Shot("NHOT_SMALL"));
                 await Task.Delay(3000); app.Away(bar.Anchor);
@@ -78,7 +88,8 @@ static class Demo
         }
         if (step == "paused") { var o = new Outside("Chrome", "Nghe như tình yêu - MCK remixx prod. By K", "MCK // Nger", "", 3, 180, true); e.Do("toggle"); e.Outside(o); e.Outside(o with { Playing = false }); }
         if (step == "next") { async void Go() { await Task.Delay(3000); e.Do("play", new { track = new Track("demo2", "Bài khác", "Ca sĩ khác", "", Environment.GetEnvironmentVariable("NHOT_COVER2") ?? "", 200) }); e.Flush(); } Go(); }
-        if (step == "size") { async void Go() { await Task.Delay(1500); app.Open(""); await Task.Delay(6000); app.WindowState = System.Windows.WindowState.Maximized; await Task.Delay(2000); app.WindowState = System.Windows.WindowState.Normal; } Go(); var t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(3500) }; t.Tick += (_, _) => { t.Stop(); Win32.StartResize(app.Handle, "se"); }; t.Start(); }
+        if (step == "size") { async void Go() { await Task.Delay(1500); app.PreviewMouseLeftButtonDown += (_, _) => app.Resize("se"); app.Open(""); await Task.Delay(Environment.GetEnvironmentVariable("NHOT_SOON") != null ? 2500 : 7000); async Task Turn(string a, string b) { app.last = Shot(a); app.Whole(); await Task.Delay(60); app.last = Shot(b); } await Turn("NHOT_SMALL", "NHOT_LARGE"); await Task.Delay(2000); await Turn("NHOT_LARGE", "NHOT_SMALL"); } Go(); }
+        if (step == "stage") { async void Go() { await Task.Delay(1500); app.Open(""); var pg = new Page(() => Task.FromException<Microsoft.Web.WebView2.Core.CoreWebView2Environment>(new InvalidOperationException())); Stage.Changed += () => pg.Seen = Stage.Place != null; pg.Go("x"); await Task.Delay(1500); Stage.Set(new() { Left = 56, Top = 72, Right = 772, Bottom = 475 }); await Task.Delay(2000); app.Left += 90; app.Top -= 30; await Task.Delay(2000); Stage.Set(null); } Go(); }
         if (step == "disc") e.Do("set", new { k = "barDisc", v = true });
         if (step == "focus") { e.Do("focus", new { v = 25 }); e.Show(new("message", "#8A4FB0", "Minh", "hi", Message: true) { App = "Zalo" }); }
     }

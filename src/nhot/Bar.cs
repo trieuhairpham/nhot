@@ -334,10 +334,10 @@ sealed class Bar : Window
         if (Shown is not { } t) return busy;
         var runs = engine.On && !engine.Loading && !engine.Ad;
         // The player says where it is now and then, never exactly on time. Small differences are caught up with unseen.
-        if (runs) pos += dt;
+        if (runs) pos += dt * engine.Rate;
         if (!runs || !ran || heard != engine.At) (heard, said) = (engine.At, DateTime.UtcNow);
         ran = runs;
-        var off = engine.At + (runs ? (DateTime.UtcNow - said).TotalSeconds : 0) - pos;
+        var off = engine.At + (runs ? (DateTime.UtcNow - said).TotalSeconds * engine.Rate : 0) - pos;
         if (Math.Abs(off) > 1.2) pos += off; else pos += off * Math.Min(1, dt * 2);
         busy |= engine.On || pull != null || Math.Abs(off) > 0.02;
 

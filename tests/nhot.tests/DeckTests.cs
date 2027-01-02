@@ -8,6 +8,7 @@ public class DeckTests
     {
         public string Video = ""; public bool Dead, Quiet; public List<string> Told = [];
         public bool Muted { set => Quiet = value; }
+        public bool Watched; public bool Seen { set => Watched = value; }
         public event Action<PageReport>? Said; public event Action<string>? Failed;
         public void Go(string v) { Video = v; all.Add(this); }
         public void Run(string s) => Told.Add(s);
@@ -20,6 +21,15 @@ public class DeckTests
     static Track T(string id) => new(id, id, "", "", "", 200);
     public DeckTests() { d = new(() => new Stubborn(all)); d.Report += heard.Add; }
     IEnumerable<string> Audible => all.Where(p => !p.Dead && !p.Quiet).Select(p => p.Video);
+
+    [Fact] public void The_song_that_plays_is_the_one_watched()
+    {
+        IEnumerable<string> Seen() => all.Where(p => !p.Dead && p.Watched).Select(p => p.Video);
+        d.Play(T("a"), 0, 0); Assert.Empty(Seen()); d.Watch(true); Assert.Equal(["a"], Seen());
+        all[^1].Say(); d.Cue(T("b")); Assert.Equal(["a"], Seen());
+        d.Play(T("b"), 0, 8); Assert.True(d.Fading); Assert.Equal(["b"], Seen());
+        d.Play(T("c"), 0, 0); Assert.Equal(["c"], Seen()); d.Watch(false); Assert.Empty(Seen());
+    }
 
     [Fact] public void Next_pressed_again_and_again_leaves_one_song()
     {

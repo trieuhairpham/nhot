@@ -49,8 +49,8 @@ public partial class App : Application
         http.DefaultRequestHeaders.UserAgent.ParseAdd("nhot/" + Version);
         var demo = Environment.GetEnvironmentVariable("NHOT_DEMO") is { Length: > 0 };
         IPlayer player = demo ? new Silent() : Page.Player(Browser);
-        engine = new(new Library(DataFolder), player, new InnerTube(http), http) { ColorsOf = ColorsOf, Suggested = demo ? null : () => Feed.Read(Browser) };
-        if (player is Decks p) p.Report += engine.Status; else if (player is Silent s) s.Report += engine.Status;
+        engine = new(new Library(DataFolder), player, new InnerTube(http), http) { ColorsOf = ColorsOf, Suggested = demo ? null : () => Feed.Read(Browser, Log) };
+        if (player is Decks p) { p.Report += engine.Status; Stage.Changed += () => p.Watch(Stage.Place != null); } else if (player is Silent s) s.Report += engine.Status;
 
         updates = new(Github(), Repo, new(Version));
         machine = new(engine, http);
@@ -60,6 +60,8 @@ public partial class App : Application
         bar.OpenCard += () => pop.Toggle(bar.Anchor, "");
         bar.OpenPanel += () => pop.Toggle(bar.Anchor, "menu");
         tray = new(() => pop.Toggle(null, "menu"), () => WebWindow.Possible, () => Current.Shutdown());
+        Stage.On(app);
+        _ = Glass.Try(Log);
         app.Home = () => bar.Anchor; app.Tint = pop.Tint = () => bar.Tint; app.Art = pop.Art = () => bar.Art;
         bar.Themed += tray.Dress;
         engine.Shell += Shell;
@@ -120,10 +122,11 @@ public partial class App : Application
             case "openApp": case "settings": Larger(a == "settings" ? "settings" : S("view"), pop.On(m) ?? bar.Anchor); break;
             case "closeApp": app.Away(bar.Anchor); break;
             case "minimize": app.WindowState = WindowState.Minimized; break;
-            case "maximize": app.WindowState = app.WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized; break;
-            case "resize": if (app.WindowState == WindowState.Normal) Win32.StartResize(app.Handle, S("edge")); break;
+            case "maximize": app.Whole(); break;
+            case "resize": app.Resize(S("edge")); break;
             case "hide": pop.Leave(); break;
-            case "popSize": pop.Fit(N("w"), N()); break;
+            case "stage": Stage.Set(N("w") > 0 ? new() { Left = N("x"), Top = N("y"), Right = N("x") + N("w"), Bottom = N("y") + N("h") } : null); break;
+            case "popSize": pop.Fit(N("w"), N(), S("s")); break;
             case "login": SignIn(); break;
             case "sample": engine.Show(new("message", "#8A4FB0", "Minh", "Tối nay đi cà phê không?", Message: true) { App = "Zalo" }, true); break;
             case "update": if (newer != null) InstallUpdate(); else CheckForUpdate(true); break;

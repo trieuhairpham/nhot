@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace Nhot.Core;
 
-public record PlayerStatus(string Id, double Position, double Duration, bool Playing, bool Ad = false, bool Ended = false, string Error = "", bool? SignedIn = null);
+public record PlayerStatus(string Id, double Position, double Duration, bool Playing, bool Ad = false, bool Ended = false, string Error = "", bool? SignedIn = null, double Rate = 1);
 
 /// <summary>Whatever makes the sound. Fading between two tracks is its business; when to do it is the Engine's.</summary>
 public interface IPlayer
@@ -19,7 +19,7 @@ public interface IPlayer
 }
 
 /// <summary>A song playing in another app on this computer.</summary>
-public record Outside(string App, string Title, string Artist, string Album, double Position, double Duration, bool Playing, string Cover = "", bool Known = true);
+public record Outside(string App, string Title, string Artist, string Album, double Position, double Duration, bool Playing, string Cover = "", bool Known = true, double Rate = 1);
 
 public interface IMediaApps { void Toggle(); void Pause(); void Next(); void Previous(); void Seek(double to); }
 
@@ -90,6 +90,9 @@ public class Engine
     /// <summary>Nothing has been played, or all of it is closed. A song left over from last time does not count until it is started.</summary>
     public bool Resting => !External && (!loaded || Queue.Current == null);
     public bool On => External ? Out!.Playing : Playing || Loading;
+    /// <summary>1.5 when the video plays at one and a half times its speed. The lyrics have to hurry as well.</summary>
+    public double Rate => External ? Out!.Rate : rate;
+    double rate = 1;
     public double At => External ? Out!.Position : Position;
     public double Length => External ? Out!.Duration : Duration;
     public bool Mixing => !External && now() < mixUntil;
@@ -118,9 +121,13 @@ public class Engine
         Changed?.Invoke();
         if (Send == null) return;
         if (libraryDirty) { libraryDirty = false; Post(LibraryMessage()); }
-        Post(StateMessage());
+        Post(StateMessage()); told = (At, now());
         if (all) Post(LyricsMessage());
     }
+
+    (double At, DateTime When) told;
+    /// <summary>The page runs its own clock between two messages. It hears at once when that one is no longer right, or the words would run ahead or behind.</summary>
+    void Check() { if (Math.Abs(told.At + (On ? (now() - told.When).TotalSeconds * Rate : 0) - At) > 0.3) Touch(); }
 
     void Post(object o) => Send?.Invoke(JsonSerializer.Serialize(o, Json));
     public void Toast(string text) => Post(new { t = "toast", text });
@@ -130,7 +137,7 @@ public class Engine
 
     object StateMessage() => new
     {
-        t = "state", track = Track, external = External ? Out!.App : "", on = On, loading = Loading && !External, ad = Ad && !External, signedIn = SignedIn, adsAnyway = adsAnyway, pos = At, dur = Length,
+        t = "state", track = Track, external = External ? Out!.App : "", on = On, loading = Loading && !External, ad = Ad && !External, signedIn = SignedIn, account, adsAnyway = adsAnyway, pos = At, rate = Rate, dur = Length,
         mixing = Mixing, next = Queue.Next, suggested = Queue.Suggested, repeat = (int)Queue.Repeat, shuffle = Queue.Shuffled,
         c1 = Colors.Item1, c2 = Colors.Item2, settings = Settings, season = Season, weather = Sky,
         sleep = SleepAtEnd ? -1 : sleepAt is { } s ? Math.Max(1, (s - now()).TotalSeconds) : 0,
@@ -149,7 +156,7 @@ public class Engine
         if (key == dressedFor) return;
         var sameSong = t != null && dressedFor.StartsWith(t.Id + "\n" + t.Title + "\n" + t.Artist + "\n");
         dressedFor = key;
-        if (!sameSong) { singing++; Lyrics = null; Post(LyricsMessage()); }
+        if (!sameSong) { singing++; Lyrics = null; Settings.LyricOffset = t != null && Lib.Data.LyricOffsets.TryGetValue(SongKey(t), out var off) ? off : 0; Post(LyricsMessage()); }
         if (t == null) { Colors = Plain; return; }
         if (!sameSong) Sing();
         if (ColorsOf == null || t.Cover.Length == 0 || !Settings.CoverColors) { Colors = Plain; Touch(); return; }
@@ -168,6 +175,8 @@ public class Engine
             if (dressedFor != key) return;
         }
     }
+
+    static string SongKey(Track t) => t.Id.Length > 0 ? t.Id : t.Title + "\n" + t.Artist;
 
     /// <summary>How long to wait before asking again for lyrics that could not be fetched.</summary>
     public static double[] Again = [2, 6, 20, 60];
@@ -208,12 +217,14 @@ public class Engine
 
     /// <summary>Is an account signed in on YouTube's page? Null until a page has said so.</summary>
     public bool? SignedIn { get; private set; }
+    /// <summary>Goes up when somebody signed in or out: the home page is another one then.</summary>
+    int account;
     bool adsAnyway, offered;
 
     /// <summary>Somebody signed in or out: a page opened before that does not know.</summary>
     public void Account(bool signedIn)
     {
-        SignedIn = signedIn; adsAnyway = false; feed = null; Touch();
+        SignedIn = signedIn; adsAnyway = false; feed = null; account++; Touch();
         if (!loaded) return;
         var at = Position;
         if (Playing || Loading) { Start(0, at); return; }
@@ -252,8 +263,8 @@ public class Engine
         if (Loading || Playing != s.Playing || Ad != s.Ad || Math.Abs(Duration - s.Duration) > 1) Touch();
         Loading = false; Playing = s.Playing; Ad = s.Ad;
         if (s.Ad) return;
-        if (Math.Abs(s.Position - Position) > 2) Touch();
-        Position = s.Position;
+        if (rate != s.Rate) { rate = s.Rate; Touch(); }
+        Position = s.Position; Check();
         if (s.Duration > 0) Duration = s.Duration;
         if (s.Position > 5) failures = 0;
         if (!counted && s.Position > Math.Min(30, Duration / 2) && Duration > 0) { counted = true; Lib.CountPlay(Queue.Current); }
@@ -297,17 +308,17 @@ public class Engine
         // Another app takes a moment to say that it went where it was sent: until then it still gives the old place.
         if (o != null && sought is { } g)
         {
-            var due = g.To + (o.Playing ? (now() - g.When).TotalSeconds : 0);
+            var due = g.To + (o.Playing ? (now() - g.When).TotalSeconds * o.Rate : 0);
             if (o.App != g.App || o.Title != g.Title || now() - g.When > TimeSpan.FromSeconds(3) || Math.Abs(o.Position - due) < 2) sought = null;
             else o = o with { Position = due };
         }
         // Somebody pressed play in a browser or another app: that is what they want to hear now.
         if (o is { Playing: true } && !(Out is { Playing: true } was && was.App == o.App) && (Playing || Loading)) { player.Pause(); Playing = Loading = false; Touch(); }
-        if (o?.Title != Out?.Title || o?.Playing != Out?.Playing || o?.Cover != Out?.Cover || o?.Duration != Out?.Duration || Math.Abs((o?.Position ?? 0) - (Out?.Position ?? 0)) > 3) Touch();
+        if (o?.Title != Out?.Title || o?.Playing != Out?.Playing || o?.Cover != Out?.Cover || o?.Duration != Out?.Duration || o?.Rate != Out?.Rate) Touch();
         if (o == null) elsewhere = false;
         else if (o.Playing && !Playing && !Loading) { elsewhere = true; Plays(o.App); }
         else if (elsewhere && o.App != Out?.App) elsewhere = order.IndexOf(o.App) is >= 0 and var at && (order.IndexOf("") is var own && (own < 0 || at < own)); // the one on show is closed: back to the one before it
-        Out = o;
+        Out = o; if (External) Check();
     }
 
     (string App, string Title, double To, DateTime When)? sought;
@@ -493,6 +504,7 @@ public class Engine
             case "removeFrom": if (List() is { } from) { from.Tracks.RemoveAll(x => x.Id == S("id")); Lib.Save(); } break;
             case "wipe": Lib.ClearHistory(); Toast("Đã xóa lịch sử nghe"); break;
             case "import": answer = await Import(S("text")); break;
+            case "link": answer = await Follow(S("text")); break;
             case "stopImport": importing?.Cancel(); break;
 
             case "search":
@@ -503,7 +515,7 @@ public class Engine
                     try { if (await tube.Top() is { Count: > 0 } fresh) (top, topAt) = (fresh, now()); }
                     catch (Exception) { /* yesterday's chart is better than none */ }
                 answer = top; break;
-            case "open": answer = await Ask(() => S("id") == "home" ? Home() : tube.Open(S("id"))); break;
+            case "open": answer = await Ask(() => S("id") == "home" ? Home(m.TryGetProperty("again", out var anew) && anew.ValueKind == JsonValueKind.True) : tube.Open(S("id"))); break;
 
             case "sleep": var mins = N(); SleepAtEnd = mins < 0; sleepAt = mins > 0 ? now().AddMinutes(mins) : null; Toast(mins > 0 ? $"Nhạc sẽ tắt sau {mins} phút" : mins < 0 ? "Nhạc sẽ tắt khi hết bài này" : "Đã bỏ hẹn giờ"); break;
             case "timer": timerAt = N() > 0 ? now().AddMinutes(N()) : null; break;
@@ -530,23 +542,41 @@ public class Engine
     List<Track>? feed; DateTime feedAt;
 
     /// <summary>What YouTube suggests to the account, and its playlists of today.</summary>
-    async Task<Page> Home()
+    async Task<Page> Home(bool again)
     {
-        var lists = tube.Open(InnerTube.Music);
+        var lists = tube.Open(InnerTube.Music); var how = "";
+        if (again) feed = null;
         if (Suggested != null && (feed == null || now() - feedAt > TimeSpan.FromMinutes(30)))
         {
-            feedAt = now();
-            if (await Suggested() is var (user, page)) { if (SignedIn != user) { SignedIn = user; Touch(); } feed = user ? InnerTube.ParseTracks(page) : []; }
+            var whose = account; var read = await Suggested();
+            if (whose != account) return await Home(false); // somebody signed in or out meanwhile
+            if (read is var (user, page)) { feedAt = now(); if (SignedIn != user) { SignedIn = user; Touch(); } feed = user ? InnerTube.ParseTracks(page) : []; }
+            else if (feed is not { Count: > 0 }) how = "failed";
         }
+        if (how == "" && feed is not { Count: > 0 }) how = SignedIn == true ? "empty" : "out";
         List<Collection> more = [];
-        try { more = (await lists).More; } catch (Exception e) when (feed is { Count: > 0 } && e is HttpRequestException or TaskCanceledException or JsonException) { /* the videos are there */ }
-        return new("", "", "", feed ?? [], more);
+        try { more = (await lists).More; } catch (Exception e) when (e is HttpRequestException or TaskCanceledException or JsonException) { /* the videos do without */ }
+        return new("", "", "", feed ?? [], more) { How = how };
     }
 
     static async Task<object> Ask<T>(Func<Task<T>> what)
     {
         try { return new { ok = true, data = await what() }; }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException or JsonException) { return new { ok = false }; }
+    }
+
+    /// <summary>Plays what a link to YouTube leads to, without keeping it.</summary>
+    async Task<object> Follow(string text)
+    {
+        try
+        {
+            if (InnerTube.Link(text) is not var (video, list)) return new { ok = false, why = "nhot chưa đọc được link này." };
+            var (_, tracks, at) = await tube.Follow(video, list);
+            if (tracks.Count == 0) return new { ok = false, why = "Không mở được link này. Video có thể đã bị gỡ hoặc đang để riêng tư." };
+            Queue.Play(tracks, at); Start(); return new { ok = true, count = tracks.Count };
+        }
+        catch (FormatException e) { return new { ok = false, why = e.Message }; }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or JsonException) { return new { ok = false, why = "Không mở được link này. Kiểm tra mạng rồi thử lại." }; }
     }
 
     async Task<object> Import(string text)
@@ -558,6 +588,8 @@ public class Engine
             var list = await importer.Import(text, new Progress<(int Done, int Of)>(p => { if (!mine.IsCancellationRequested) Post(new { t = "import", done = p.Done, of = p.Of }); }), mine.Token);
             if (list.Tracks.Count == 0) return new { ok = false, why = "Không tìm thấy bài nào trong danh sách này." };
             Lib.Data.Playlists.Add(list); Lib.Save();
+            // A link to YouTube is pasted to be heard.
+            if (InnerTube.Link(text) is var (video, _)) { Queue.Play(list.Tracks, Math.Max(0, list.Tracks.FindIndex(t => t.Id == video))); Start(); return new { ok = true, id = list.Id, count = list.Tracks.Count, plays = true }; }
             return new { ok = true, id = list.Id, count = list.Tracks.Count };
         }
         catch (OperationCanceledException) when (mine.IsCancellationRequested) { return new { ok = false, why = "" }; }
@@ -576,7 +608,10 @@ public class Engine
             case "dark": s.Dark = B(); break;
             case "crossfade": s.Crossfade = Math.Clamp(N(), 0, 12); break;
             case "volume": s.Volume = Math.Clamp(N(), 0, 1); player.Volume(s.Volume); break;
-            case "lyricOffset": s.LyricOffset = Math.Clamp(N(), -10, 10); break;
+            case "lyricOffset": // how far off the words are is another matter in every song
+                s.LyricOffset = Math.Clamp(N(), -10, 10);
+                if (Track is { } sung) { if (s.LyricOffset == 0) Lib.Data.LyricOffsets.Remove(SongKey(sung)); else Lib.Data.LyricOffsets[SongKey(sung)] = s.LyricOffset; }
+                break;
             case "monitor": s.Monitor = (int)N(); break;
             case "barLeft": s.BarLeft = B(); break;
             case "coverColors": s.CoverColors = B(); dressedFor += "!"; break;
